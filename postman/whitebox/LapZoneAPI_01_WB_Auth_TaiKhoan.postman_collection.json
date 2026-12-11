@@ -1,0 +1,1624 @@
+{
+  "info": {
+    "_postman_id": "13fc96b9-c9d5-4840-b1bf-ed050629e55a",
+    "name": "LapZoneAPI - 01_WB_Auth_TaiKhoan",
+    "description": "Bộ kiểm thử Hộp trắng (White-Box Testing) LapZone API — tổ chức theo 15 nhóm Câu hỏi hệ thống (Q01-Q15), 92 Test Cases phủ Statement, Branch, Condition, Loop & Basis Paths.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "var B = pm.variables.get('base_url') || 'http://localhost:5084';",
+          "function v(k) { return pm.collectionVariables.get(k) || pm.environment.get(k) || pm.variables.get(k) || ''; }",
+          "function setv(k, x) { pm.collectionVariables.set(k, String(x)); if (pm.environment && pm.environment.name) pm.environment.set(k, String(x)); }",
+          "function api(m, p, t, b, cb) {",
+          "  var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };",
+          "  if (t) h['Authorization'] = 'Bearer ' + v(t);",
+          "  var o = { url: B + p, method: m, header: h };",
+          "  if (b !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(b) };",
+          "  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(r ? r.code : 0, j, r); });",
+          "}",
+          "function b64u(w) { return CryptoJS.enc.Base64.stringify(w).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+          "function makeJwt(uid, role, iss, expSec) {",
+          "  var h = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+          "  var p = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({",
+          "    sub: String(uid),",
+          "    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': String(uid),",
+          "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+          "    iss: iss, aud: 'LapZoneClient', exp: Math.floor(Date.now() / 1000) + expSec",
+          "  })));",
+          "  var key = v('jwt_key') || 'day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256';",
+          "  return h + '.' + p + '.' + b64u(CryptoJS.HmacSHA256(h + '.' + p, key));",
+          "}",
+          "function J() { try { return pm.response.json(); } catch (e) { return null; } }",
+          "function itemOf(c, pid) { return ((c && c.items) || []).filter(function (i) { return i.productId === pid; })[0]; }",
+          "",
+          "if (!v('user_token')) {",
+          "  api('POST', '/api/auth/login', null, { emailOrPhone: v('user_email') || 'taobattu@gmail.com', password: v('user_password') || 'Abc123@' }, function (c, j) {",
+          "    if (c === 200 && j && j.token) setv('user_token', j.token);",
+          "  });",
+          "}",
+          "if (!v('admin_token')) {",
+          "  api('POST', '/api/auth/login', null, { emailOrPhone: v('admin_email') || 'Admin@gmail.com', password: v('admin_password') || 'Abc123@' }, function (c, j) {",
+          "    if (c === 200 && j && j.token) setv('admin_token', j.token);",
+          "  });",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:5084",
+      "type": "string"
+    },
+    {
+      "key": "user_email",
+      "value": "taobattu@gmail.com",
+      "type": "string"
+    },
+    {
+      "key": "user_phone",
+      "value": "0900000001",
+      "type": "string"
+    },
+    {
+      "key": "user_password",
+      "value": "Abc123@",
+      "type": "string"
+    },
+    {
+      "key": "admin_email",
+      "value": "Admin@gmail.com",
+      "type": "string"
+    },
+    {
+      "key": "admin_password",
+      "value": "Abc123@",
+      "type": "string"
+    },
+    {
+      "key": "jwt_key",
+      "value": "day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256",
+      "type": "string"
+    },
+    {
+      "key": "user_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "admin_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "wb_order_id",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "00_WB_AUTO_SETUP (Tự động Login JWT & Tạo đơn hàng mồi)",
+      "item": [
+        {
+          "name": "[WB-SETUP 1] Đăng nhập USER & Lưu {{user_token}}",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var B = pm.variables.get('base_url') || 'http://localhost:5084';",
+                  "function v(k) { return pm.collectionVariables.get(k) || pm.environment.get(k) || pm.variables.get(k) || ''; }",
+                  "function setv(k, x) { pm.collectionVariables.set(k, String(x)); if (pm.environment && pm.environment.name) pm.environment.set(k, String(x)); }",
+                  "function api(m, p, t, b, cb) {",
+                  "  var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };",
+                  "  if (t) h['Authorization'] = 'Bearer ' + v(t);",
+                  "  var o = { url: B + p, method: m, header: h };",
+                  "  if (b !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(b) };",
+                  "  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(r ? r.code : 0, j, r); });",
+                  "}",
+                  "function b64u(w) { return CryptoJS.enc.Base64.stringify(w).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+                  "function makeJwt(uid, role, iss, expSec) {",
+                  "  var h = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+                  "  var p = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({",
+                  "    sub: String(uid),",
+                  "    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': String(uid),",
+                  "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+                  "    iss: iss, aud: 'LapZoneClient', exp: Math.floor(Date.now() / 1000) + expSec",
+                  "  })));",
+                  "  var key = v('jwt_key') || 'day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256';",
+                  "  return h + '.' + p + '.' + b64u(CryptoJS.HmacSHA256(h + '.' + p, key));",
+                  "}",
+                  "function J() { try { return pm.response.json(); } catch (e) { return null; } }",
+                  "function itemOf(c, pid) { return ((c && c.items) || []).filter(function (i) { return i.productId === pid; })[0]; }",
+                  "",
+                  "pm.test('Setup USER Login 200', function(){ pm.response.to.have.status(200); setv('user_token', J().token); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"emailOrPhone\": \"{{user_email}}\",\n  \"password\": \"{{user_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "[WB-SETUP 2] Đăng nhập ADMIN & Lưu {{admin_token}}",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var B = pm.variables.get('base_url') || 'http://localhost:5084';",
+                  "function v(k) { return pm.collectionVariables.get(k) || pm.environment.get(k) || pm.variables.get(k) || ''; }",
+                  "function setv(k, x) { pm.collectionVariables.set(k, String(x)); if (pm.environment && pm.environment.name) pm.environment.set(k, String(x)); }",
+                  "function api(m, p, t, b, cb) {",
+                  "  var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };",
+                  "  if (t) h['Authorization'] = 'Bearer ' + v(t);",
+                  "  var o = { url: B + p, method: m, header: h };",
+                  "  if (b !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(b) };",
+                  "  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(r ? r.code : 0, j, r); });",
+                  "}",
+                  "function b64u(w) { return CryptoJS.enc.Base64.stringify(w).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+                  "function makeJwt(uid, role, iss, expSec) {",
+                  "  var h = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+                  "  var p = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({",
+                  "    sub: String(uid),",
+                  "    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': String(uid),",
+                  "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+                  "    iss: iss, aud: 'LapZoneClient', exp: Math.floor(Date.now() / 1000) + expSec",
+                  "  })));",
+                  "  var key = v('jwt_key') || 'day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256';",
+                  "  return h + '.' + p + '.' + b64u(CryptoJS.HmacSHA256(h + '.' + p, key));",
+                  "}",
+                  "function J() { try { return pm.response.json(); } catch (e) { return null; } }",
+                  "function itemOf(c, pid) { return ((c && c.items) || []).filter(function (i) { return i.productId === pid; })[0]; }",
+                  "",
+                  "pm.test('Setup ADMIN Login 200', function(){ pm.response.to.have.status(200); setv('admin_token', J().token); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"emailOrPhone\": \"{{admin_email}}\",\n  \"password\": \"{{admin_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "[WB-SETUP 3] Tạo Đơn hàng mồi cho User 1 & Lưu {{wb_order_id}}",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var B = pm.variables.get('base_url') || 'http://localhost:5084';",
+                  "function v(k) { return pm.collectionVariables.get(k) || pm.environment.get(k) || pm.variables.get(k) || ''; }",
+                  "function setv(k, x) { pm.collectionVariables.set(k, String(x)); if (pm.environment && pm.environment.name) pm.environment.set(k, String(x)); }",
+                  "function api(m, p, t, b, cb) {",
+                  "  var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };",
+                  "  if (t) h['Authorization'] = 'Bearer ' + v(t);",
+                  "  var o = { url: B + p, method: m, header: h };",
+                  "  if (b !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(b) };",
+                  "  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(r ? r.code : 0, j, r); });",
+                  "}",
+                  "function b64u(w) { return CryptoJS.enc.Base64.stringify(w).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+                  "function makeJwt(uid, role, iss, expSec) {",
+                  "  var h = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+                  "  var p = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({",
+                  "    sub: String(uid),",
+                  "    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': String(uid),",
+                  "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+                  "    iss: iss, aud: 'LapZoneClient', exp: Math.floor(Date.now() / 1000) + expSec",
+                  "  })));",
+                  "  var key = v('jwt_key') || 'day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256';",
+                  "  return h + '.' + p + '.' + b64u(CryptoJS.HmacSHA256(h + '.' + p, key));",
+                  "}",
+                  "function J() { try { return pm.response.json(); } catch (e) { return null; } }",
+                  "function itemOf(c, pid) { return ((c && c.items) || []).filter(function (i) { return i.productId === pid; })[0]; }",
+                  "",
+                  "pm.test('Setup Order 200', function(){ pm.response.to.have.status(200); setv('wb_order_id', J().orderId); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/checkout/process",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "checkout",
+                "process"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerName\": \"Le Van A\",\n  \"customerPhone\": \"0901234567\",\n  \"address\": \"123 Cầu Giấy, HN\",\n  \"paymentMethod\": \"COD\",\n  \"buyNowProductId\": 102,\n  \"buyNowQuantity\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "01_WB_Auth_TaiKhoan (16 TCs)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "var B = pm.variables.get('base_url') || 'http://localhost:5084';",
+              "function v(k) { return pm.collectionVariables.get(k) || pm.environment.get(k) || pm.variables.get(k) || ''; }",
+              "function setv(k, x) { pm.collectionVariables.set(k, String(x)); if (pm.environment && pm.environment.name) pm.environment.set(k, String(x)); }",
+              "function api(m, p, t, b, cb) {",
+              "  var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };",
+              "  if (t) h['Authorization'] = 'Bearer ' + v(t);",
+              "  var o = { url: B + p, method: m, header: h };",
+              "  if (b !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(b) };",
+              "  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(r ? r.code : 0, j, r); });",
+              "}",
+              "function b64u(w) { return CryptoJS.enc.Base64.stringify(w).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+              "function makeJwt(uid, role, iss, expSec) {",
+              "  var h = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+              "  var p = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({",
+              "    sub: String(uid),",
+              "    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': String(uid),",
+              "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+              "    iss: iss, aud: 'LapZoneClient', exp: Math.floor(Date.now() / 1000) + expSec",
+              "  })));",
+              "  var key = v('jwt_key') || 'day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256';",
+              "  return h + '.' + p + '.' + b64u(CryptoJS.HmacSHA256(h + '.' + p, key));",
+              "}",
+              "function J() { try { return pm.response.json(); } catch (e) { return null; } }",
+              "function itemOf(c, pid) { return ((c && c.items) || []).filter(function (i) { return i.productId === pid; })[0]; }",
+              "",
+              "if (!v('user_token')) {",
+              "  api('POST', '/api/auth/login', null, { emailOrPhone: v('user_email') || 'taobattu@gmail.com', password: v('user_password') || 'Abc123@' }, function (c, j) {",
+              "    if (c === 200 && j && j.token) setv('user_token', j.token);",
+              "  });",
+              "}",
+              "if (!v('admin_token')) {",
+              "  api('POST', '/api/auth/login', null, { emailOrPhone: v('admin_email') || 'Admin@gmail.com', password: v('admin_password') || 'Abc123@' }, function (c, j) {",
+              "    if (c === 200 && j && j.token) setv('admin_token', j.token);",
+              "  });",
+              "}"
+            ]
+          }
+        }
+      ],
+      "item": [
+        {
+          "name": "WB_AUTH_001 [Q01] - Người dùng (USER) đăng nhập thành công bằng Email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var B = pm.variables.get('base_url') || 'http://localhost:5084';",
+                  "function v(k) { return pm.collectionVariables.get(k) || pm.environment.get(k) || pm.variables.get(k) || ''; }",
+                  "function setv(k, x) { pm.collectionVariables.set(k, String(x)); if (pm.environment && pm.environment.name) pm.environment.set(k, String(x)); }",
+                  "function api(m, p, t, b, cb) {",
+                  "  var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };",
+                  "  if (t) h['Authorization'] = 'Bearer ' + v(t);",
+                  "  var o = { url: B + p, method: m, header: h };",
+                  "  if (b !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(b) };",
+                  "  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(r ? r.code : 0, j, r); });",
+                  "}",
+                  "function b64u(w) { return CryptoJS.enc.Base64.stringify(w).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+                  "function makeJwt(uid, role, iss, expSec) {",
+                  "  var h = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+                  "  var p = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({",
+                  "    sub: String(uid),",
+                  "    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': String(uid),",
+                  "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+                  "    iss: iss, aud: 'LapZoneClient', exp: Math.floor(Date.now() / 1000) + expSec",
+                  "  })));",
+                  "  var key = v('jwt_key') || 'day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256';",
+                  "  return h + '.' + p + '.' + b64u(CryptoJS.HmacSHA256(h + '.' + p, key));",
+                  "}",
+                  "function J() { try { return pm.response.json(); } catch (e) { return null; } }",
+                  "function itemOf(c, pid) { return ((c && c.items) || []).filter(function (i) { return i.productId === pid; })[0]; }",
+                  "",
+                  "pm.test('HTTP 200 & role=USER, userId=1', function(){ pm.response.to.have.status(200); var j=J(); pm.expect(j.token).to.be.a('string'); pm.expect(j.role).to.eql('USER'); pm.expect(j.userId).to.eql(1); setv('user_token', j.token); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "**Câu hỏi hệ thống (Q01):** Ai là người đăng nhập hệ thống và luồng xác thực rẽ nhánh ra sao?\n**File nguồn:** `AuthController.cs / AuthService.cs / users_auth.sql`\n**Hàm & Dòng code:** `AuthController.Login (L26-33) -> AuthService.LoginAsync (L32-46) -> sp_get_user_by_email_or_phone (L11)`\n**Kỹ thuật hộp trắng:** Statement & Branch Coverage\n**Nhánh / Đường đi:** `WHERE u.email = p_value (T) -> user != null (T) -> BCrypt.Verify (T) -> result != null (T) -> 200 OK`\n**Kỳ vọng theo nhánh code:** HTTP 200 OK. Đi qua nhánh happy path, gọi JwtTokenService.GenerateToken, trả {token, fullName:'User Seed', role:'USER', userId:1}.\n**Ghi chú / Khiếm khuyết cấu trúc:** Nhánh hoạt động chuẩn.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"emailOrPhone\": \"{{user_email}}\",\n  \"password\": \"{{user_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "WB_AUTH_002 [Q01] - Người dùng (USER) đăng nhập thành công bằng Số điện thoại",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var B = pm.variables.get('base_url') || 'http://localhost:5084';",
+                  "function v(k) { return pm.collectionVariables.get(k) || pm.environment.get(k) || pm.variables.get(k) || ''; }",
+                  "function setv(k, x) { pm.collectionVariables.set(k, String(x)); if (pm.environment && pm.environment.name) pm.environment.set(k, String(x)); }",
+                  "function api(m, p, t, b, cb) {",
+                  "  var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };",
+                  "  if (t) h['Authorization'] = 'Bearer ' + v(t);",
+                  "  var o = { url: B + p, method: m, header: h };",
+                  "  if (b !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(b) };",
+                  "  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(r ? r.code : 0, j, r); });",
+                  "}",
+                  "function b64u(w) { return CryptoJS.enc.Base64.stringify(w).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+                  "function makeJwt(uid, role, iss, expSec) {",
+                  "  var h = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+                  "  var p = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({",
+                  "    sub: String(uid),",
+                  "    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': String(uid),",
+                  "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+                  "    iss: iss, aud: 'LapZoneClient', exp: Math.floor(Date.now() / 1000) + expSec",
+                  "  })));",
+                  "  var key = v('jwt_key') || 'day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256';",
+                  "  return h + '.' + p + '.' + b64u(CryptoJS.HmacSHA256(h + '.' + p, key));",
+                  "}",
+                  "function J() { try { return pm.response.json(); } catch (e) { return null; } }",
+                  "function itemOf(c, pid) { return ((c && c.items) || []).filter(function (i) { return i.productId === pid; })[0]; }",
+                  "",
+                  "pm.test('HTTP 200 khớp nhánh OR u.phone', function(){ pm.response.to.have.status(200); var j=J(); pm.expect(j.role).to.eql('USER'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "**Câu hỏi hệ thống (Q01):** Ai là người đăng nhập hệ thống và luồng xác thực rẽ nhánh ra sao?\n**File nguồn:** `users_auth.sql / AuthService.cs`\n**Hàm & Dòng code:** `sp_get_user_by_email_or_phone (L11)`\n**Kỹ thuật hộp trắng:** Condition Coverage (OR branch)\n**Nhánh / Đường đi:** `WHERE u.email = p_value (F) OR u.phone = p_value (T) -> BCrypt.Verify (T) -> 200 OK`\n**Kỳ vọng theo nhánh code:** HTTP 200 OK. Phủ điều kiện vế phải của toán tử OR (u.phone = p_value), trả token có role='USER'.\n**Ghi chú / Khiếm khuyết cấu trúc:** Nhánh hoạt động chuẩn.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"emailOrPhone\": \"{{user_phone}}\",\n  \"password\": \"{{user_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "WB_AUTH_003 [Q01] - Quản trị viên (ADMIN) đăng nhập thành công",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var B = pm.variables.get('base_url') || 'http://localhost:5084';",
+                  "function v(k) { return pm.collectionVariables.get(k) || pm.environment.get(k) || pm.variables.get(k) || ''; }",
+                  "function setv(k, x) { pm.collectionVariables.set(k, String(x)); if (pm.environment && pm.environment.name) pm.environment.set(k, String(x)); }",
+                  "function api(m, p, t, b, cb) {",
+                  "  var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };",
+                  "  if (t) h['Authorization'] = 'Bearer ' + v(t);",
+                  "  var o = { url: B + p, method: m, header: h };",
+                  "  if (b !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(b) };",
+                  "  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(r ? r.code : 0, j, r); });",
+                  "}",
+                  "function b64u(w) { return CryptoJS.enc.Base64.stringify(w).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+                  "function makeJwt(uid, role, iss, expSec) {",
+                  "  var h = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+                  "  var p = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({",
+                  "    sub: String(uid),",
+                  "    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': String(uid),",
+                  "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+                  "    iss: iss, aud: 'LapZoneClient', exp: Math.floor(Date.now() / 1000) + expSec",
+                  "  })));",
+                  "  var key = v('jwt_key') || 'day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256';",
+                  "  return h + '.' + p + '.' + b64u(CryptoJS.HmacSHA256(h + '.' + p, key));",
+                  "}",
+                  "function J() { try { return pm.response.json(); } catch (e) { return null; } }",
+                  "function itemOf(c, pid) { return ((c && c.items) || []).filter(function (i) { return i.productId === pid; })[0]; }",
+                  "",
+                  "pm.test('HTTP 200 & role=ADMIN, userId=2', function(){ pm.response.to.have.status(200); var j=J(); pm.expect(j.role).to.eql('ADMIN'); pm.expect(j.userId).to.eql(2); setv('admin_token', j.token); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "**Câu hỏi hệ thống (Q01):** Ai là người đăng nhập hệ thống và luồng xác thực rẽ nhánh ra sao?\n**File nguồn:** `AuthService.cs / JwtTokenService.cs`\n**Hàm & Dòng code:** `AuthService.LoginAsync (L38-45) -> JwtTokenService.GenerateToken (L16-23)`\n**Kỹ thuật hộp trắng:** Data-Flow & Branch Coverage\n**Nhánh / Đường đi:** `user.Role='ADMIN' -> ClaimTypes.Role='ADMIN' -> 200 OK`\n**Kỳ vọng theo nhánh code:** HTTP 200 OK. Trả {token, fullName:'Admin Seed', role:'ADMIN', userId:2}.\n**Ghi chú / Khiếm khuyết cấu trúc:** Nhánh hoạt động chuẩn.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"emailOrPhone\": \"{{admin_email}}\",\n  \"password\": \"{{admin_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "WB_AUTH_004 [Q01] - Đăng nhập thất bại — nhánh short-circuit user == null",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var B = pm.variables.get('base_url') || 'http://localhost:5084';",
+                  "function v(k) { return pm.collectionVariables.get(k) || pm.environment.get(k) || pm.variables.get(k) || ''; }",
+                  "function setv(k, x) { pm.collectionVariables.set(k, String(x)); if (pm.environment && pm.environment.name) pm.environment.set(k, String(x)); }",
+                  "function api(m, p, t, b, cb) {",
+                  "  var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };",
+                  "  if (t) h['Authorization'] = 'Bearer ' + v(t);",
+                  "  var o = { url: B + p, method: m, header: h };",
+                  "  if (b !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(b) };",
+                  "  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(r ? r.code : 0, j, r); });",
+                  "}",
+                  "function b64u(w) { return CryptoJS.enc.Base64.stringify(w).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+                  "function makeJwt(uid, role, iss, expSec) {",
+                  "  var h = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+                  "  var p = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({",
+                  "    sub: String(uid),",
+                  "    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': String(uid),",
+                  "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+                  "    iss: iss, aud: 'LapZoneClient', exp: Math.floor(Date.now() / 1000) + expSec",
+                  "  })));",
+                  "  var key = v('jwt_key') || 'day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256';",
+                  "  return h + '.' + p + '.' + b64u(CryptoJS.HmacSHA256(h + '.' + p, key));",
+                  "}",
+                  "function J() { try { return pm.response.json(); } catch (e) { return null; } }",
+                  "function itemOf(c, pid) { return ((c && c.items) || []).filter(function (i) { return i.productId === pid; })[0]; }",
+                  "",
+                  "pm.test('HTTP 401 nhánh user == null', function(){ pm.response.to.have.status(401); pm.expect(J().message).to.eql('Sai tài khoản hoặc mật khẩu!'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "**Câu hỏi hệ thống (Q01):** Ai là người đăng nhập hệ thống và luồng xác thực rẽ nhánh ra sao?\n**File nguồn:** `AuthService.cs / AuthController.cs`\n**Hàm & Dòng code:** `AuthService.LoginAsync (L35) -> AuthController.Login (L30-31)`\n**Kỹ thuật hộp trắng:** Condition Coverage (Short-circuit OR)\n**Nhánh / Đường đi:** `if (user == null [T] || ...) -> return null -> if (result == null [T]) -> 401 Unauthorized`\n**Kỳ vọng theo nhánh code:** HTTP 401 Unauthorized. Rẽ nhánh sớm khi user == null (không gọi BCrypt.Verify), trả {message:'Sai tài khoản hoặc mật khẩu!'}.\n**Ghi chú / Khiếm khuyết cấu trúc:** Nhánh hoạt động chuẩn.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"emailOrPhone\": \"wb_notfound@gmail.com\",\n  \"password\": \"Abc123@\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "WB_AUTH_005 [Q01] - Đăng nhập thất bại — nhánh user != null nhưng !BCrypt.Verify",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var B = pm.variables.get('base_url') || 'http://localhost:5084';",
+                  "function v(k) { return pm.collectionVariables.get(k) || pm.environment.get(k) || pm.variables.get(k) || ''; }",
+                  "function setv(k, x) { pm.collectionVariables.set(k, String(x)); if (pm.environment && pm.environment.name) pm.environment.set(k, String(x)); }",
+                  "function api(m, p, t, b, cb) {",
+                  "  var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };",
+                  "  if (t) h['Authorization'] = 'Bearer ' + v(t);",
+                  "  var o = { url: B + p, method: m, header: h };",
+                  "  if (b !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(b) };",
+                  "  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(r ? r.code : 0, j, r); });",
+                  "}",
+                  "function b64u(w) { return CryptoJS.enc.Base64.stringify(w).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+                  "function makeJwt(uid, role, iss, expSec) {",
+                  "  var h = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+                  "  var p = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({",
+                  "    sub: String(uid),",
+                  "    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': String(uid),",
+                  "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+                  "    iss: iss, aud: 'LapZoneClient', exp: Math.floor(Date.now() / 1000) + expSec",
+                  "  })));",
+                  "  var key = v('jwt_key') || 'day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256';",
+                  "  return h + '.' + p + '.' + b64u(CryptoJS.HmacSHA256(h + '.' + p, key));",
+                  "}",
+                  "function J() { try { return pm.response.json(); } catch (e) { return null; } }",
+                  "function itemOf(c, pid) { return ((c && c.items) || []).filter(function (i) { return i.productId === pid; })[0]; }",
+                  "",
+                  "pm.test('HTTP 401 nhánh !BCrypt.Verify', function(){ pm.response.to.have.status(401); pm.expect(J().message).to.eql('Sai tài khoản hoặc mật khẩu!'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "**Câu hỏi hệ thống (Q01):** Ai là người đăng nhập hệ thống và luồng xác thực rẽ nhánh ra sao?\n**File nguồn:** `AuthService.cs / AuthController.cs`\n**Hàm & Dòng code:** `AuthService.LoginAsync (L35) -> AuthController.Login (L30-31)`\n**Kỹ thuật hộp trắng:** Condition Coverage (Vế phải OR)\n**Nhánh / Đường đi:** `user == null [F] || !BCrypt.Verify [T] -> return null -> 401 Unauthorized`\n**Kỳ vọng theo nhánh code:** HTTP 401 Unauthorized. Phủ nhánh vế phải !BCrypt.Verify == true, trả {message:'Sai tài khoản hoặc mật khẩu!'}.\n**Ghi chú / Khiếm khuyết cấu trúc:** Nhánh hoạt động chuẩn.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"emailOrPhone\": \"{{user_email}}\",\n  \"password\": \"WrongPassword!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "WB_AUTH_006 [Q01] - Đăng nhập với Email viết hoa — nhánh so sánh '=' phân biệt hoa thường",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var B = pm.variables.get('base_url') || 'http://localhost:5084';",
+                  "function v(k) { return pm.collectionVariables.get(k) || pm.environment.get(k) || pm.variables.get(k) || ''; }",
+                  "function setv(k, x) { pm.collectionVariables.set(k, String(x)); if (pm.environment && pm.environment.name) pm.environment.set(k, String(x)); }",
+                  "function api(m, p, t, b, cb) {",
+                  "  var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };",
+                  "  if (t) h['Authorization'] = 'Bearer ' + v(t);",
+                  "  var o = { url: B + p, method: m, header: h };",
+                  "  if (b !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(b) };",
+                  "  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(r ? r.code : 0, j, r); });",
+                  "}",
+                  "function b64u(w) { return CryptoJS.enc.Base64.stringify(w).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+                  "function makeJwt(uid, role, iss, expSec) {",
+                  "  var h = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+                  "  var p = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({",
+                  "    sub: String(uid),",
+                  "    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': String(uid),",
+                  "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+                  "    iss: iss, aud: 'LapZoneClient', exp: Math.floor(Date.now() / 1000) + expSec",
+                  "  })));",
+                  "  var key = v('jwt_key') || 'day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256';",
+                  "  return h + '.' + p + '.' + b64u(CryptoJS.HmacSHA256(h + '.' + p, key));",
+                  "}",
+                  "function J() { try { return pm.response.json(); } catch (e) { return null; } }",
+                  "function itemOf(c, pid) { return ((c && c.items) || []).filter(function (i) { return i.productId === pid; })[0]; }",
+                  "",
+                  "pm.test('HTTP 401 xác nhận toán tử = phân biệt hoa thường', function(){ pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "**Câu hỏi hệ thống (Q01):** Ai là người đăng nhập hệ thống và luồng xác thực rẽ nhánh ra sao?\n**File nguồn:** `users_auth.sql`\n**Hàm & Dòng code:** `sp_get_user_by_email_or_phone (L11)`\n**Kỹ thuật hộp trắng:** Branch & Defect Detection\n**Nhánh / Đường đi:** `WHERE u.email = 'TAOBATTU@GMAIL.COM' (F) -> user == null (T) -> 401 Unauthorized`\n**Kỳ vọng theo nhánh code:** HTTP 401 Unauthorized (hành vi thực tế của toán tử '=' phân biệt hoa thường trong PostgreSQL).\n**Ghi chú / Khiếm khuyết cấu trúc:** [Khiếm khuyết cấu trúc] SQL dùng '=' thay vì LOWER(u.email) = LOWER(p_value), gây lỗi UX khi người dùng nhập email viết hoa.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"emailOrPhone\": \"TAOBATTU@GMAIL.COM\",\n  \"password\": \"{{user_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "WB_AUTH_007 [Q02] - Đăng ký thất bại — nhánh Password != ConfirmPassword ném ArgumentException",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var B = pm.variables.get('base_url') || 'http://localhost:5084';",
+                  "function v(k) { return pm.collectionVariables.get(k) || pm.environment.get(k) || pm.variables.get(k) || ''; }",
+                  "function setv(k, x) { pm.collectionVariables.set(k, String(x)); if (pm.environment && pm.environment.name) pm.environment.set(k, String(x)); }",
+                  "function api(m, p, t, b, cb) {",
+                  "  var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };",
+                  "  if (t) h['Authorization'] = 'Bearer ' + v(t);",
+                  "  var o = { url: B + p, method: m, header: h };",
+                  "  if (b !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(b) };",
+                  "  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(r ? r.code : 0, j, r); });",
+                  "}",
+                  "function b64u(w) { return CryptoJS.enc.Base64.stringify(w).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+                  "function makeJwt(uid, role, iss, expSec) {",
+                  "  var h = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+                  "  var p = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({",
+                  "    sub: String(uid),",
+                  "    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': String(uid),",
+                  "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+                  "    iss: iss, aud: 'LapZoneClient', exp: Math.floor(Date.now() / 1000) + expSec",
+                  "  })));",
+                  "  var key = v('jwt_key') || 'day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256';",
+                  "  return h + '.' + p + '.' + b64u(CryptoJS.HmacSHA256(h + '.' + p, key));",
+                  "}",
+                  "function J() { try { return pm.response.json(); } catch (e) { return null; } }",
+                  "function itemOf(c, pid) { return ((c && c.items) || []).filter(function (i) { return i.productId === pid; })[0]; }",
+                  "",
+                  "pm.test('HTTP 400 nhánh catch(ArgumentException)', function(){ pm.response.to.have.status(400); pm.expect(J().message).to.include('không khớp'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            },
+            "description": "**Câu hỏi hệ thống (Q02):** Hệ thống xử lý đăng ký tài khoản mới và bắt ngoại lệ như thế nào?\n**File nguồn:** `AuthService.cs / AuthController.cs`\n**Hàm & Dòng code:** `AuthService.RegisterAsync (L21-22) -> AuthController.Register catch(ArgumentException) (L22)`\n**Kỹ thuật hộp trắng:** Branch & Exception Path Coverage\n**Nhánh / Đường đi:** `if (dto.Password != dto.ConfirmPassword [T]) -> throw ArgumentException -> catch(ArgumentException) -> 400`\n**Kỳ vọng theo nhánh code:** HTTP 400 Bad Request. Phủ nhánh catch(ArgumentException), trả {message:'Mật khẩu xác nhận không khớp!'}.\n**Ghi chú / Khiếm khuyết cấu trúc:** Nhánh hoạt động chuẩn.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"WB Mismatch\",\n  \"email\": \"wb_mis@gmail.com\",\n  \"phone\": \"0931000001\",\n  \"password\": \"Abc123@\",\n  \"confirmPassword\": \"Diff123@\",\n  \"address\": \"HN\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "WB_AUTH_008 [Q02] - Đăng ký thất bại — nhánh sp_check_user_exists == true do trùng Email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var B = pm.variables.get('base_url') || 'http://localhost:5084';",
+                  "function v(k) { return pm.collectionVariables.get(k) || pm.environment.get(k) || pm.variables.get(k) || ''; }",
+                  "function setv(k, x) { pm.collectionVariables.set(k, String(x)); if (pm.environment && pm.environment.name) pm.environment.set(k, String(x)); }",
+                  "function api(m, p, t, b, cb) {",
+                  "  var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };",
+                  "  if (t) h['Authorization'] = 'Bearer ' + v(t);",
+                  "  var o = { url: B + p, method: m, header: h };",
+                  "  if (b !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(b) };",
+                  "  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(r ? r.code : 0, j, r); });",
+                  "}",
+                  "function b64u(w) { return CryptoJS.enc.Base64.stringify(w).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+                  "function makeJwt(uid, role, iss, expSec) {",
+                  "  var h = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+                  "  var p = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({",
+                  "    sub: String(uid),",
+                  "    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': String(uid),",
+                  "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+                  "    iss: iss, aud: 'LapZoneClient', exp: Math.floor(Date.now() / 1000) + expSec",
+                  "  })));",
+                  "  var key = v('jwt_key') || 'day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256';",
+                  "  return h + '.' + p + '.' + b64u(CryptoJS.HmacSHA256(h + '.' + p, key));",
+                  "}",
+                  "function J() { try { return pm.response.json(); } catch (e) { return null; } }",
+                  "function itemOf(c, pid) { return ((c && c.items) || []).filter(function (i) { return i.productId === pid; })[0]; }",
+                  "",
+                  "pm.test('HTTP 400 nhánh EXISTS email -> InvalidOperationException', function(){ pm.response.to.have.status(400); pm.expect(J().message).to.include('đã tồn tại'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            },
+            "description": "**Câu hỏi hệ thống (Q02):** Hệ thống xử lý đăng ký tài khoản mới và bắt ngoại lệ như thế nào?\n**File nguồn:** `AuthService.cs / AuthController.cs / users_auth.sql`\n**Hàm & Dòng code:** `sp_check_user_exists (L19) -> AuthService.RegisterAsync (L24-26) -> catch(InvalidOperationException) (L23)`\n**Kỹ thuật hộp trắng:** Condition & Exception Path Coverage\n**Nhánh / Đường đi:** `Password == Confirm (T) -> EXISTS(email=p [T] OR phone=p [F]) -> throw InvalidOperationException -> catch -> 400`\n**Kỳ vọng theo nhánh code:** HTTP 400 Bad Request. Phủ nhánh catch(InvalidOperationException), trả {message:'Email hoặc Số điện thoại đã tồn tại!'}.\n**Ghi chú / Khiếm khuyết cấu trúc:** Nhánh hoạt động chuẩn.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"WB Dup Email\",\n  \"email\": \"{{user_email}}\",\n  \"phone\": \"0931000002\",\n  \"password\": \"Abc123@\",\n  \"confirmPassword\": \"Abc123@\",\n  \"address\": \"HN\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "WB_AUTH_009 [Q02] - Đăng ký thất bại — nhánh sp_check_user_exists == true do trùng SĐT",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var B = pm.variables.get('base_url') || 'http://localhost:5084';",
+                  "function v(k) { return pm.collectionVariables.get(k) || pm.environment.get(k) || pm.variables.get(k) || ''; }",
+                  "function setv(k, x) { pm.collectionVariables.set(k, String(x)); if (pm.environment && pm.environment.name) pm.environment.set(k, String(x)); }",
+                  "function api(m, p, t, b, cb) {",
+                  "  var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };",
+                  "  if (t) h['Authorization'] = 'Bearer ' + v(t);",
+                  "  var o = { url: B + p, method: m, header: h };",
+                  "  if (b !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(b) };",
+                  "  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(r ? r.code : 0, j, r); });",
+                  "}",
+                  "function b64u(w) { return CryptoJS.enc.Base64.stringify(w).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+                  "function makeJwt(uid, role, iss, expSec) {",
+                  "  var h = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+                  "  var p = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({",
+                  "    sub: String(uid),",
+                  "    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': String(uid),",
+                  "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+                  "    iss: iss, aud: 'LapZoneClient', exp: Math.floor(Date.now() / 1000) + expSec",
+                  "  })));",
+                  "  var key = v('jwt_key') || 'day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256';",
+                  "  return h + '.' + p + '.' + b64u(CryptoJS.HmacSHA256(h + '.' + p, key));",
+                  "}",
+                  "function J() { try { return pm.response.json(); } catch (e) { return null; } }",
+                  "function itemOf(c, pid) { return ((c && c.items) || []).filter(function (i) { return i.productId === pid; })[0]; }",
+                  "",
+                  "pm.test('HTTP 400 nhánh EXISTS phone -> InvalidOperationException', function(){ pm.response.to.have.status(400); pm.expect(J().message).to.include('đã tồn tại'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            },
+            "description": "**Câu hỏi hệ thống (Q02):** Hệ thống xử lý đăng ký tài khoản mới và bắt ngoại lệ như thế nào?\n**File nguồn:** `users_auth.sql / AuthService.cs`\n**Hàm & Dòng code:** `sp_check_user_exists (L19)`\n**Kỹ thuật hộp trắng:** Condition Coverage (Vế phải OR)\n**Nhánh / Đường đi:** `EXISTS(email=p [F] OR phone=p [T]) -> throw InvalidOperationException -> 400`\n**Kỳ vọng theo nhánh code:** HTTP 400 Bad Request. Phủ điều kiện vế phải phone = p_phone trong sp_check_user_exists.\n**Ghi chú / Khiếm khuyết cấu trúc:** Nhánh hoạt động chuẩn.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"WB Dup Phone\",\n  \"email\": \"wb_uniq_phone@gmail.com\",\n  \"phone\": \"{{user_phone}}\",\n  \"password\": \"Abc123@\",\n  \"confirmPassword\": \"Abc123@\",\n  \"address\": \"HN\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "WB_AUTH_010 [Q02] - Đăng ký thành công — nhánh happy path mã hóa BCrypt & INSERT users",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var B = pm.variables.get('base_url') || 'http://localhost:5084';",
+                  "function v(k) { return pm.collectionVariables.get(k) || pm.environment.get(k) || pm.variables.get(k) || ''; }",
+                  "function setv(k, x) { pm.collectionVariables.set(k, String(x)); if (pm.environment && pm.environment.name) pm.environment.set(k, String(x)); }",
+                  "function api(m, p, t, b, cb) {",
+                  "  var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };",
+                  "  if (t) h['Authorization'] = 'Bearer ' + v(t);",
+                  "  var o = { url: B + p, method: m, header: h };",
+                  "  if (b !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(b) };",
+                  "  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(r ? r.code : 0, j, r); });",
+                  "}",
+                  "function b64u(w) { return CryptoJS.enc.Base64.stringify(w).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+                  "function makeJwt(uid, role, iss, expSec) {",
+                  "  var h = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+                  "  var p = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({",
+                  "    sub: String(uid),",
+                  "    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': String(uid),",
+                  "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+                  "    iss: iss, aud: 'LapZoneClient', exp: Math.floor(Date.now() / 1000) + expSec",
+                  "  })));",
+                  "  var key = v('jwt_key') || 'day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256';",
+                  "  return h + '.' + p + '.' + b64u(CryptoJS.HmacSHA256(h + '.' + p, key));",
+                  "}",
+                  "function J() { try { return pm.response.json(); } catch (e) { return null; } }",
+                  "function itemOf(c, pid) { return ((c && c.items) || []).filter(function (i) { return i.productId === pid; })[0]; }",
+                  "",
+                  "var ts = Date.now(); setv('wb_reg_email', 'wb_new_' + ts + '@gmail.com'); setv('wb_reg_phone', '093' + String(ts).slice(-7));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var B = pm.variables.get('base_url') || 'http://localhost:5084';",
+                  "function v(k) { return pm.collectionVariables.get(k) || pm.environment.get(k) || pm.variables.get(k) || ''; }",
+                  "function setv(k, x) { pm.collectionVariables.set(k, String(x)); if (pm.environment && pm.environment.name) pm.environment.set(k, String(x)); }",
+                  "function api(m, p, t, b, cb) {",
+                  "  var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };",
+                  "  if (t) h['Authorization'] = 'Bearer ' + v(t);",
+                  "  var o = { url: B + p, method: m, header: h };",
+                  "  if (b !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(b) };",
+                  "  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(r ? r.code : 0, j, r); });",
+                  "}",
+                  "function b64u(w) { return CryptoJS.enc.Base64.stringify(w).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+                  "function makeJwt(uid, role, iss, expSec) {",
+                  "  var h = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+                  "  var p = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({",
+                  "    sub: String(uid),",
+                  "    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': String(uid),",
+                  "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+                  "    iss: iss, aud: 'LapZoneClient', exp: Math.floor(Date.now() / 1000) + expSec",
+                  "  })));",
+                  "  var key = v('jwt_key') || 'day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256';",
+                  "  return h + '.' + p + '.' + b64u(CryptoJS.HmacSHA256(h + '.' + p, key));",
+                  "}",
+                  "function J() { try { return pm.response.json(); } catch (e) { return null; } }",
+                  "function itemOf(c, pid) { return ((c && c.items) || []).filter(function (i) { return i.productId === pid; })[0]; }",
+                  "",
+                  "pm.test('HTTP 200 nhánh happy path đăng ký thành công', function(){ pm.response.to.have.status(200); var j=J(); pm.expect(j.userId).to.be.above(2); setv('wb_new_uid', j.userId); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            },
+            "description": "**Câu hỏi hệ thống (Q02):** Hệ thống xử lý đăng ký tài khoản mới và bắt ngoại lệ như thế nào?\n**File nguồn:** `AuthService.cs / UserRepository.cs / users_auth.sql`\n**Hàm & Dòng code:** `AuthService.RegisterAsync (L28-29) -> sp_register_user (L30-33)`\n**Kỹ thuật hộp trắng:** Basis Path Coverage\n**Nhánh / Đường đi:** `Password==Confirm (T) -> exists (F) -> BCrypt.HashPassword -> INSERT users(role='USER') RETURNING id -> 200 OK`\n**Kỳ vọng theo nhánh code:** HTTP 200 OK. Trả {message:'Đăng ký thành công!', userId > 2}, lưu user mới vào DB.\n**Ghi chú / Khiếm khuyết cấu trúc:** Nhánh hoạt động chuẩn. Lưu ý RegisterDto thiếu DataAnnotations ([EmailAddress], [MinLength]).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"fullName\":\"WB New User\",\"email\":\"{{wb_reg_email}}\",\"phone\":\"{{wb_reg_phone}}\",\"password\":\"Password123@\",\"confirmPassword\":\"Password123@\",\"address\":\"Hà Nội\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "WB_AUTH_011 [Q02] - Model Binding chặn trường non-nullable = null do <Nullable>enable</Nullable>",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var B = pm.variables.get('base_url') || 'http://localhost:5084';",
+                  "function v(k) { return pm.collectionVariables.get(k) || pm.environment.get(k) || pm.variables.get(k) || ''; }",
+                  "function setv(k, x) { pm.collectionVariables.set(k, String(x)); if (pm.environment && pm.environment.name) pm.environment.set(k, String(x)); }",
+                  "function api(m, p, t, b, cb) {",
+                  "  var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };",
+                  "  if (t) h['Authorization'] = 'Bearer ' + v(t);",
+                  "  var o = { url: B + p, method: m, header: h };",
+                  "  if (b !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(b) };",
+                  "  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(r ? r.code : 0, j, r); });",
+                  "}",
+                  "function b64u(w) { return CryptoJS.enc.Base64.stringify(w).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+                  "function makeJwt(uid, role, iss, expSec) {",
+                  "  var h = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+                  "  var p = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({",
+                  "    sub: String(uid),",
+                  "    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': String(uid),",
+                  "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+                  "    iss: iss, aud: 'LapZoneClient', exp: Math.floor(Date.now() / 1000) + expSec",
+                  "  })));",
+                  "  var key = v('jwt_key') || 'day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256';",
+                  "  return h + '.' + p + '.' + b64u(CryptoJS.HmacSHA256(h + '.' + p, key));",
+                  "}",
+                  "function J() { try { return pm.response.json(); } catch (e) { return null; } }",
+                  "function itemOf(c, pid) { return ((c && c.items) || []).filter(function (i) { return i.productId === pid; })[0]; }",
+                  "",
+                  "pm.test('HTTP 400 Model Binding chặn non-nullable = null', function(){ pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "**Câu hỏi hệ thống (Q02):** Hệ thống xử lý đăng ký tài khoản mới và bắt ngoại lệ như thế nào?\n**File nguồn:** `Models/Dtos/Dtos.cs / LapZoneApi.csproj`\n**Hàm & Dòng code:** `ASP.NET Core ApiController Automatic ModelState Validation`\n**Kỹ thuật hộp trắng:** Boundary & Framework Branch Coverage\n**Nhánh / Đường đi:** `Nullable reference type non-null (EmailOrPhone/Password = null) -> ModelState.IsValid (F) -> 400 trước khi vào Action`\n**Kỳ vọng theo nhánh code:** HTTP 400 ValidationProblemDetails. Chặn ngay tại tầng Model Binding, không đi vào AuthService.LoginAsync.\n**Ghi chú / Khiếm khuyết cấu trúc:** Chuỗi rỗng \"\" vẫn lọt qua vì chỉ có implicit [Required] cho null, không chặn empty string.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"emailOrPhone\": null, \"password\": null}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "WB_AUTH_012 [Q03] - Truy cập endpoint [Authorize] không có Header Authorization",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var B = pm.variables.get('base_url') || 'http://localhost:5084';",
+                  "function v(k) { return pm.collectionVariables.get(k) || pm.environment.get(k) || pm.variables.get(k) || ''; }",
+                  "function setv(k, x) { pm.collectionVariables.set(k, String(x)); if (pm.environment && pm.environment.name) pm.environment.set(k, String(x)); }",
+                  "function api(m, p, t, b, cb) {",
+                  "  var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };",
+                  "  if (t) h['Authorization'] = 'Bearer ' + v(t);",
+                  "  var o = { url: B + p, method: m, header: h };",
+                  "  if (b !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(b) };",
+                  "  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(r ? r.code : 0, j, r); });",
+                  "}",
+                  "function b64u(w) { return CryptoJS.enc.Base64.stringify(w).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+                  "function makeJwt(uid, role, iss, expSec) {",
+                  "  var h = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+                  "  var p = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({",
+                  "    sub: String(uid),",
+                  "    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': String(uid),",
+                  "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+                  "    iss: iss, aud: 'LapZoneClient', exp: Math.floor(Date.now() / 1000) + expSec",
+                  "  })));",
+                  "  var key = v('jwt_key') || 'day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256';",
+                  "  return h + '.' + p + '.' + b64u(CryptoJS.HmacSHA256(h + '.' + p, key));",
+                  "}",
+                  "function J() { try { return pm.response.json(); } catch (e) { return null; } }",
+                  "function itemOf(c, pid) { return ((c && c.items) || []).filter(function (i) { return i.productId === pid; })[0]; }",
+                  "",
+                  "pm.test('HTTP 401 chặn thiếu Authorization header', function(){ pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/profile",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "profile"
+              ]
+            },
+            "description": "**Câu hỏi hệ thống (Q03):** Cơ chế cấp phát và kiểm soát quyền truy cập JWT (Authorize / AdminOnly) đi qua những nhánh nào?\n**File nguồn:** `Program.cs / UserController.cs`\n**Hàm & Dòng code:** `UseAuthentication -> UseAuthorization ([Authorize] L10)`\n**Kỹ thuật hộp trắng:** Security Branch Coverage\n**Nhánh / Đường đi:** `Authorization header missing -> ChallengeAsync -> 401 Unauthorized`\n**Kỳ vọng theo nhánh code:** HTTP 401 Unauthorized. Chặn trước khi vào UserController.GetProfile.\n**Ghi chú / Khiếm khuyết cấu trúc:** Nhánh hoạt động chuẩn."
+          },
+          "response": []
+        },
+        {
+          "name": "WB_AUTH_013 [Q03] - JWT hết hạn — nhánh ValidateLifetime = true",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var B = pm.variables.get('base_url') || 'http://localhost:5084';",
+                  "function v(k) { return pm.collectionVariables.get(k) || pm.environment.get(k) || pm.variables.get(k) || ''; }",
+                  "function setv(k, x) { pm.collectionVariables.set(k, String(x)); if (pm.environment && pm.environment.name) pm.environment.set(k, String(x)); }",
+                  "function api(m, p, t, b, cb) {",
+                  "  var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };",
+                  "  if (t) h['Authorization'] = 'Bearer ' + v(t);",
+                  "  var o = { url: B + p, method: m, header: h };",
+                  "  if (b !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(b) };",
+                  "  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(r ? r.code : 0, j, r); });",
+                  "}",
+                  "function b64u(w) { return CryptoJS.enc.Base64.stringify(w).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+                  "function makeJwt(uid, role, iss, expSec) {",
+                  "  var h = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+                  "  var p = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({",
+                  "    sub: String(uid),",
+                  "    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': String(uid),",
+                  "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+                  "    iss: iss, aud: 'LapZoneClient', exp: Math.floor(Date.now() / 1000) + expSec",
+                  "  })));",
+                  "  var key = v('jwt_key') || 'day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256';",
+                  "  return h + '.' + p + '.' + b64u(CryptoJS.HmacSHA256(h + '.' + p, key));",
+                  "}",
+                  "function J() { try { return pm.response.json(); } catch (e) { return null; } }",
+                  "function itemOf(c, pid) { return ((c && c.items) || []).filter(function (i) { return i.productId === pid; })[0]; }",
+                  "",
+                  "setv('wb_exp_jwt', makeJwt(1, 'USER', 'LapZoneApi', -600));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var B = pm.variables.get('base_url') || 'http://localhost:5084';",
+                  "function v(k) { return pm.collectionVariables.get(k) || pm.environment.get(k) || pm.variables.get(k) || ''; }",
+                  "function setv(k, x) { pm.collectionVariables.set(k, String(x)); if (pm.environment && pm.environment.name) pm.environment.set(k, String(x)); }",
+                  "function api(m, p, t, b, cb) {",
+                  "  var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };",
+                  "  if (t) h['Authorization'] = 'Bearer ' + v(t);",
+                  "  var o = { url: B + p, method: m, header: h };",
+                  "  if (b !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(b) };",
+                  "  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(r ? r.code : 0, j, r); });",
+                  "}",
+                  "function b64u(w) { return CryptoJS.enc.Base64.stringify(w).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+                  "function makeJwt(uid, role, iss, expSec) {",
+                  "  var h = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+                  "  var p = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({",
+                  "    sub: String(uid),",
+                  "    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': String(uid),",
+                  "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+                  "    iss: iss, aud: 'LapZoneClient', exp: Math.floor(Date.now() / 1000) + expSec",
+                  "  })));",
+                  "  var key = v('jwt_key') || 'day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256';",
+                  "  return h + '.' + p + '.' + b64u(CryptoJS.HmacSHA256(h + '.' + p, key));",
+                  "}",
+                  "function J() { try { return pm.response.json(); } catch (e) { return null; } }",
+                  "function itemOf(c, pid) { return ((c && c.items) || []).filter(function (i) { return i.productId === pid; })[0]; }",
+                  "",
+                  "pm.test('HTTP 401 ValidateLifetime chặn JWT hết hạn (> ClockSkew 5p)', function(){ pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{wb_exp_jwt}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/profile",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "profile"
+              ]
+            },
+            "description": "**Câu hỏi hệ thống (Q03):** Cơ chế cấp phát và kiểm soát quyền truy cập JWT (Authorize / AdminOnly) đi qua những nhánh nào?\n**File nguồn:** `Program.cs`\n**Hàm & Dòng code:** `TokenValidationParameters.ValidateLifetime (L89)`\n**Kỹ thuật hộp trắng:** Condition Coverage (JWT Validation)\n**Nhánh / Đường đi:** `Signature valid (T) -> exp < now (T) -> SecurityTokenExpiredException -> 401 Unauthorized`\n**Kỳ vọng theo nhánh code:** HTTP 401 Unauthorized. Phủ nhánh kiểm tra thời hạn token ValidateLifetime.\n**Ghi chú / Khiếm khuyết cấu trúc:** Nhánh hoạt động chuẩn."
+          },
+          "response": []
+        },
+        {
+          "name": "WB_AUTH_014 [Q03] - JWT sai Issuer — nhánh ValidateIssuer = true",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var B = pm.variables.get('base_url') || 'http://localhost:5084';",
+                  "function v(k) { return pm.collectionVariables.get(k) || pm.environment.get(k) || pm.variables.get(k) || ''; }",
+                  "function setv(k, x) { pm.collectionVariables.set(k, String(x)); if (pm.environment && pm.environment.name) pm.environment.set(k, String(x)); }",
+                  "function api(m, p, t, b, cb) {",
+                  "  var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };",
+                  "  if (t) h['Authorization'] = 'Bearer ' + v(t);",
+                  "  var o = { url: B + p, method: m, header: h };",
+                  "  if (b !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(b) };",
+                  "  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(r ? r.code : 0, j, r); });",
+                  "}",
+                  "function b64u(w) { return CryptoJS.enc.Base64.stringify(w).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+                  "function makeJwt(uid, role, iss, expSec) {",
+                  "  var h = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+                  "  var p = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({",
+                  "    sub: String(uid),",
+                  "    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': String(uid),",
+                  "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+                  "    iss: iss, aud: 'LapZoneClient', exp: Math.floor(Date.now() / 1000) + expSec",
+                  "  })));",
+                  "  var key = v('jwt_key') || 'day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256';",
+                  "  return h + '.' + p + '.' + b64u(CryptoJS.HmacSHA256(h + '.' + p, key));",
+                  "}",
+                  "function J() { try { return pm.response.json(); } catch (e) { return null; } }",
+                  "function itemOf(c, pid) { return ((c && c.items) || []).filter(function (i) { return i.productId === pid; })[0]; }",
+                  "",
+                  "setv('wb_wrong_iss_jwt', makeJwt(1, 'USER', 'EvilIssuer', 3600));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var B = pm.variables.get('base_url') || 'http://localhost:5084';",
+                  "function v(k) { return pm.collectionVariables.get(k) || pm.environment.get(k) || pm.variables.get(k) || ''; }",
+                  "function setv(k, x) { pm.collectionVariables.set(k, String(x)); if (pm.environment && pm.environment.name) pm.environment.set(k, String(x)); }",
+                  "function api(m, p, t, b, cb) {",
+                  "  var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };",
+                  "  if (t) h['Authorization'] = 'Bearer ' + v(t);",
+                  "  var o = { url: B + p, method: m, header: h };",
+                  "  if (b !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(b) };",
+                  "  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(r ? r.code : 0, j, r); });",
+                  "}",
+                  "function b64u(w) { return CryptoJS.enc.Base64.stringify(w).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+                  "function makeJwt(uid, role, iss, expSec) {",
+                  "  var h = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+                  "  var p = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({",
+                  "    sub: String(uid),",
+                  "    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': String(uid),",
+                  "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+                  "    iss: iss, aud: 'LapZoneClient', exp: Math.floor(Date.now() / 1000) + expSec",
+                  "  })));",
+                  "  var key = v('jwt_key') || 'day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256';",
+                  "  return h + '.' + p + '.' + b64u(CryptoJS.HmacSHA256(h + '.' + p, key));",
+                  "}",
+                  "function J() { try { return pm.response.json(); } catch (e) { return null; } }",
+                  "function itemOf(c, pid) { return ((c && c.items) || []).filter(function (i) { return i.productId === pid; })[0]; }",
+                  "",
+                  "pm.test('HTTP 401 ValidateIssuer chặn JWT sai Issuer', function(){ pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{wb_wrong_iss_jwt}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/profile",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "profile"
+              ]
+            },
+            "description": "**Câu hỏi hệ thống (Q03):** Cơ chế cấp phát và kiểm soát quyền truy cập JWT (Authorize / AdminOnly) đi qua những nhánh nào?\n**File nguồn:** `Program.cs`\n**Hàm & Dòng code:** `TokenValidationParameters.ValidateIssuer (L87, L91)`\n**Kỹ thuật hộp trắng:** Condition Coverage (JWT Validation)\n**Nhánh / Đường đi:** `Signature valid (T) -> iss != 'LapZoneApi' (T) -> SecurityTokenInvalidIssuerException -> 401`\n**Kỳ vọng theo nhánh code:** HTTP 401 Unauthorized. Phủ nhánh kiểm tra ValidIssuer='LapZoneApi'.\n**Ghi chú / Khiếm khuyết cấu trúc:** Nhánh hoạt động chuẩn."
+          },
+          "response": []
+        },
+        {
+          "name": "WB_AUTH_015 [Q03] - Token USER truy cập Policy AdminOnly — nhánh RequireRole('ADMIN') = False",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var B = pm.variables.get('base_url') || 'http://localhost:5084';",
+                  "function v(k) { return pm.collectionVariables.get(k) || pm.environment.get(k) || pm.variables.get(k) || ''; }",
+                  "function setv(k, x) { pm.collectionVariables.set(k, String(x)); if (pm.environment && pm.environment.name) pm.environment.set(k, String(x)); }",
+                  "function api(m, p, t, b, cb) {",
+                  "  var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };",
+                  "  if (t) h['Authorization'] = 'Bearer ' + v(t);",
+                  "  var o = { url: B + p, method: m, header: h };",
+                  "  if (b !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(b) };",
+                  "  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(r ? r.code : 0, j, r); });",
+                  "}",
+                  "function b64u(w) { return CryptoJS.enc.Base64.stringify(w).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+                  "function makeJwt(uid, role, iss, expSec) {",
+                  "  var h = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+                  "  var p = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({",
+                  "    sub: String(uid),",
+                  "    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': String(uid),",
+                  "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+                  "    iss: iss, aud: 'LapZoneClient', exp: Math.floor(Date.now() / 1000) + expSec",
+                  "  })));",
+                  "  var key = v('jwt_key') || 'day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256';",
+                  "  return h + '.' + p + '.' + b64u(CryptoJS.HmacSHA256(h + '.' + p, key));",
+                  "}",
+                  "function J() { try { return pm.response.json(); } catch (e) { return null; } }",
+                  "function itemOf(c, pid) { return ((c && c.items) || []).filter(function (i) { return i.productId === pid; })[0]; }",
+                  "",
+                  "pm.test('HTTP 403 Policy AdminOnly chặn role=USER', function(){ pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/dashboard/stats",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "dashboard",
+                "stats"
+              ]
+            },
+            "description": "**Câu hỏi hệ thống (Q03):** Cơ chế cấp phát và kiểm soát quyền truy cập JWT (Authorize / AdminOnly) đi qua những nhánh nào?\n**File nguồn:** `Program.cs / AdminDashboardController.cs`\n**Hàm & Dòng code:** `AddPolicy('AdminOnly', RequireRole('ADMIN')) (L100)`\n**Kỹ thuật hộp trắng:** Branch Coverage (Authorization Policy)\n**Nhánh / Đường đi:** `Authenticated (T) -> Claim Role == 'ADMIN' (F) -> ForbidAsync -> 403 Forbidden`\n**Kỳ vọng theo nhánh code:** HTTP 403 Forbidden. Phủ nhánh từ chối phân quyền Policy AdminOnly.\n**Ghi chú / Khiếm khuyết cấu trúc:** Nhánh hoạt động chuẩn."
+          },
+          "response": []
+        },
+        {
+          "name": "WB_AUTH_016 [Q03] - Token ADMIN truy cập Policy AdminOnly — nhánh RequireRole('ADMIN') = True",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var B = pm.variables.get('base_url') || 'http://localhost:5084';",
+                  "function v(k) { return pm.collectionVariables.get(k) || pm.environment.get(k) || pm.variables.get(k) || ''; }",
+                  "function setv(k, x) { pm.collectionVariables.set(k, String(x)); if (pm.environment && pm.environment.name) pm.environment.set(k, String(x)); }",
+                  "function api(m, p, t, b, cb) {",
+                  "  var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };",
+                  "  if (t) h['Authorization'] = 'Bearer ' + v(t);",
+                  "  var o = { url: B + p, method: m, header: h };",
+                  "  if (b !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(b) };",
+                  "  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(r ? r.code : 0, j, r); });",
+                  "}",
+                  "function b64u(w) { return CryptoJS.enc.Base64.stringify(w).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+                  "function makeJwt(uid, role, iss, expSec) {",
+                  "  var h = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+                  "  var p = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({",
+                  "    sub: String(uid),",
+                  "    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': String(uid),",
+                  "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+                  "    iss: iss, aud: 'LapZoneClient', exp: Math.floor(Date.now() / 1000) + expSec",
+                  "  })));",
+                  "  var key = v('jwt_key') || 'day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256';",
+                  "  return h + '.' + p + '.' + b64u(CryptoJS.HmacSHA256(h + '.' + p, key));",
+                  "}",
+                  "function J() { try { return pm.response.json(); } catch (e) { return null; } }",
+                  "function itemOf(c, pid) { return ((c && c.items) || []).filter(function (i) { return i.productId === pid; })[0]; }",
+                  "",
+                  "pm.test('HTTP 200 Policy AdminOnly cho phép ADMIN', function(){ pm.response.to.have.status(200); pm.expect(J()).to.have.property('revenue'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/dashboard/revenue",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "dashboard",
+                "revenue"
+              ]
+            },
+            "description": "**Câu hỏi hệ thống (Q03):** Cơ chế cấp phát và kiểm soát quyền truy cập JWT (Authorize / AdminOnly) đi qua những nhánh nào?\n**File nguồn:** `Program.cs / AdminDashboardController.cs`\n**Hàm & Dòng code:** `AddPolicy('AdminOnly', RequireRole('ADMIN')) (L100)`\n**Kỹ thuật hộp trắng:** Branch Coverage (Authorization Policy)\n**Nhánh / Đường đi:** `Authenticated (T) -> Claim Role == 'ADMIN' (T) -> Allow -> 200 OK`\n**Kỳ vọng theo nhánh code:** HTTP 200 OK. Phủ nhánh cho phép truy cập AdminOnly, trả {revenue}.\n**Ghi chú / Khiếm khuyết cấu trúc:** [Khiếm khuyết cấu trúc] Role chỉ đọc từ JWT claim (stateless), không kiểm tra lại DB nên token cũ vẫn còn quyền nếu Admin bị hạ role."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

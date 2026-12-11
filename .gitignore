@@ -29,3 +29,7 @@ bld/
 # Local configuration files
 appsettings.Development.json
 secrets.json
+
+# Python cache
+__pycache__/
+*.pyc

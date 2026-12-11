@@ -1,0 +1,1705 @@
+{
+  "info": {
+    "_postman_id": "8db37012-6ff5-4eef-b245-b797e251391c",
+    "name": "LapZoneAPI - 02_WB_SanPham_DanhMuc",
+    "description": "Bộ kiểm thử Hộp trắng (White-Box Testing) LapZone API — tổ chức theo 15 nhóm Câu hỏi hệ thống (Q01-Q15), 92 Test Cases phủ Statement, Branch, Condition, Loop & Basis Paths.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "var B = pm.variables.get('base_url') || 'http://localhost:5084';",
+          "function v(k) { return pm.collectionVariables.get(k) || pm.environment.get(k) || pm.variables.get(k) || ''; }",
+          "function setv(k, x) { pm.collectionVariables.set(k, String(x)); if (pm.environment && pm.environment.name) pm.environment.set(k, String(x)); }",
+          "function api(m, p, t, b, cb) {",
+          "  var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };",
+          "  if (t) h['Authorization'] = 'Bearer ' + v(t);",
+          "  var o = { url: B + p, method: m, header: h };",
+          "  if (b !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(b) };",
+          "  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(r ? r.code : 0, j, r); });",
+          "}",
+          "function b64u(w) { return CryptoJS.enc.Base64.stringify(w).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+          "function makeJwt(uid, role, iss, expSec) {",
+          "  var h = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+          "  var p = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({",
+          "    sub: String(uid),",
+          "    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': String(uid),",
+          "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+          "    iss: iss, aud: 'LapZoneClient', exp: Math.floor(Date.now() / 1000) + expSec",
+          "  })));",
+          "  var key = v('jwt_key') || 'day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256';",
+          "  return h + '.' + p + '.' + b64u(CryptoJS.HmacSHA256(h + '.' + p, key));",
+          "}",
+          "function J() { try { return pm.response.json(); } catch (e) { return null; } }",
+          "function itemOf(c, pid) { return ((c && c.items) || []).filter(function (i) { return i.productId === pid; })[0]; }",
+          "",
+          "if (!v('user_token')) {",
+          "  api('POST', '/api/auth/login', null, { emailOrPhone: v('user_email') || 'taobattu@gmail.com', password: v('user_password') || 'Abc123@' }, function (c, j) {",
+          "    if (c === 200 && j && j.token) setv('user_token', j.token);",
+          "  });",
+          "}",
+          "if (!v('admin_token')) {",
+          "  api('POST', '/api/auth/login', null, { emailOrPhone: v('admin_email') || 'Admin@gmail.com', password: v('admin_password') || 'Abc123@' }, function (c, j) {",
+          "    if (c === 200 && j && j.token) setv('admin_token', j.token);",
+          "  });",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:5084",
+      "type": "string"
+    },
+    {
+      "key": "user_email",
+      "value": "taobattu@gmail.com",
+      "type": "string"
+    },
+    {
+      "key": "user_phone",
+      "value": "0900000001",
+      "type": "string"
+    },
+    {
+      "key": "user_password",
+      "value": "Abc123@",
+      "type": "string"
+    },
+    {
+      "key": "admin_email",
+      "value": "Admin@gmail.com",
+      "type": "string"
+    },
+    {
+      "key": "admin_password",
+      "value": "Abc123@",
+      "type": "string"
+    },
+    {
+      "key": "jwt_key",
+      "value": "day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256",
+      "type": "string"
+    },
+    {
+      "key": "user_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "admin_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "wb_order_id",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "00_WB_AUTO_SETUP (Tự động Login JWT & Tạo đơn hàng mồi)",
+      "item": [
+        {
+          "name": "[WB-SETUP 1] Đăng nhập USER & Lưu {{user_token}}",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var B = pm.variables.get('base_url') || 'http://localhost:5084';",
+                  "function v(k) { return pm.collectionVariables.get(k) || pm.environment.get(k) || pm.variables.get(k) || ''; }",
+                  "function setv(k, x) { pm.collectionVariables.set(k, String(x)); if (pm.environment && pm.environment.name) pm.environment.set(k, String(x)); }",
+                  "function api(m, p, t, b, cb) {",
+                  "  var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };",
+                  "  if (t) h['Authorization'] = 'Bearer ' + v(t);",
+                  "  var o = { url: B + p, method: m, header: h };",
+                  "  if (b !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(b) };",
+                  "  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(r ? r.code : 0, j, r); });",
+                  "}",
+                  "function b64u(w) { return CryptoJS.enc.Base64.stringify(w).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+                  "function makeJwt(uid, role, iss, expSec) {",
+                  "  var h = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+                  "  var p = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({",
+                  "    sub: String(uid),",
+                  "    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': String(uid),",
+                  "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+                  "    iss: iss, aud: 'LapZoneClient', exp: Math.floor(Date.now() / 1000) + expSec",
+                  "  })));",
+                  "  var key = v('jwt_key') || 'day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256';",
+                  "  return h + '.' + p + '.' + b64u(CryptoJS.HmacSHA256(h + '.' + p, key));",
+                  "}",
+                  "function J() { try { return pm.response.json(); } catch (e) { return null; } }",
+                  "function itemOf(c, pid) { return ((c && c.items) || []).filter(function (i) { return i.productId === pid; })[0]; }",
+                  "",
+                  "pm.test('Setup USER Login 200', function(){ pm.response.to.have.status(200); setv('user_token', J().token); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"emailOrPhone\": \"{{user_email}}\",\n  \"password\": \"{{user_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "[WB-SETUP 2] Đăng nhập ADMIN & Lưu {{admin_token}}",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var B = pm.variables.get('base_url') || 'http://localhost:5084';",
+                  "function v(k) { return pm.collectionVariables.get(k) || pm.environment.get(k) || pm.variables.get(k) || ''; }",
+                  "function setv(k, x) { pm.collectionVariables.set(k, String(x)); if (pm.environment && pm.environment.name) pm.environment.set(k, String(x)); }",
+                  "function api(m, p, t, b, cb) {",
+                  "  var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };",
+                  "  if (t) h['Authorization'] = 'Bearer ' + v(t);",
+                  "  var o = { url: B + p, method: m, header: h };",
+                  "  if (b !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(b) };",
+                  "  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(r ? r.code : 0, j, r); });",
+                  "}",
+                  "function b64u(w) { return CryptoJS.enc.Base64.stringify(w).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+                  "function makeJwt(uid, role, iss, expSec) {",
+                  "  var h = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+                  "  var p = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({",
+                  "    sub: String(uid),",
+                  "    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': String(uid),",
+                  "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+                  "    iss: iss, aud: 'LapZoneClient', exp: Math.floor(Date.now() / 1000) + expSec",
+                  "  })));",
+                  "  var key = v('jwt_key') || 'day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256';",
+                  "  return h + '.' + p + '.' + b64u(CryptoJS.HmacSHA256(h + '.' + p, key));",
+                  "}",
+                  "function J() { try { return pm.response.json(); } catch (e) { return null; } }",
+                  "function itemOf(c, pid) { return ((c && c.items) || []).filter(function (i) { return i.productId === pid; })[0]; }",
+                  "",
+                  "pm.test('Setup ADMIN Login 200', function(){ pm.response.to.have.status(200); setv('admin_token', J().token); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"emailOrPhone\": \"{{admin_email}}\",\n  \"password\": \"{{admin_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "[WB-SETUP 3] Tạo Đơn hàng mồi cho User 1 & Lưu {{wb_order_id}}",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var B = pm.variables.get('base_url') || 'http://localhost:5084';",
+                  "function v(k) { return pm.collectionVariables.get(k) || pm.environment.get(k) || pm.variables.get(k) || ''; }",
+                  "function setv(k, x) { pm.collectionVariables.set(k, String(x)); if (pm.environment && pm.environment.name) pm.environment.set(k, String(x)); }",
+                  "function api(m, p, t, b, cb) {",
+                  "  var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };",
+                  "  if (t) h['Authorization'] = 'Bearer ' + v(t);",
+                  "  var o = { url: B + p, method: m, header: h };",
+                  "  if (b !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(b) };",
+                  "  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(r ? r.code : 0, j, r); });",
+                  "}",
+                  "function b64u(w) { return CryptoJS.enc.Base64.stringify(w).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+                  "function makeJwt(uid, role, iss, expSec) {",
+                  "  var h = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+                  "  var p = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({",
+                  "    sub: String(uid),",
+                  "    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': String(uid),",
+                  "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+                  "    iss: iss, aud: 'LapZoneClient', exp: Math.floor(Date.now() / 1000) + expSec",
+                  "  })));",
+                  "  var key = v('jwt_key') || 'day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256';",
+                  "  return h + '.' + p + '.' + b64u(CryptoJS.HmacSHA256(h + '.' + p, key));",
+                  "}",
+                  "function J() { try { return pm.response.json(); } catch (e) { return null; } }",
+                  "function itemOf(c, pid) { return ((c && c.items) || []).filter(function (i) { return i.productId === pid; })[0]; }",
+                  "",
+                  "pm.test('Setup Order 200', function(){ pm.response.to.have.status(200); setv('wb_order_id', J().orderId); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/checkout/process",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "checkout",
+                "process"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerName\": \"Le Van A\",\n  \"customerPhone\": \"0901234567\",\n  \"address\": \"123 Cầu Giấy, HN\",\n  \"paymentMethod\": \"COD\",\n  \"buyNowProductId\": 102,\n  \"buyNowQuantity\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "02_WB_SanPham_DanhMuc (20 TCs)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "var B = pm.variables.get('base_url') || 'http://localhost:5084';",
+              "function v(k) { return pm.collectionVariables.get(k) || pm.environment.get(k) || pm.variables.get(k) || ''; }",
+              "function setv(k, x) { pm.collectionVariables.set(k, String(x)); if (pm.environment && pm.environment.name) pm.environment.set(k, String(x)); }",
+              "function api(m, p, t, b, cb) {",
+              "  var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };",
+              "  if (t) h['Authorization'] = 'Bearer ' + v(t);",
+              "  var o = { url: B + p, method: m, header: h };",
+              "  if (b !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(b) };",
+              "  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(r ? r.code : 0, j, r); });",
+              "}",
+              "function b64u(w) { return CryptoJS.enc.Base64.stringify(w).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+              "function makeJwt(uid, role, iss, expSec) {",
+              "  var h = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+              "  var p = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({",
+              "    sub: String(uid),",
+              "    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': String(uid),",
+              "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+              "    iss: iss, aud: 'LapZoneClient', exp: Math.floor(Date.now() / 1000) + expSec",
+              "  })));",
+              "  var key = v('jwt_key') || 'day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256';",
+              "  return h + '.' + p + '.' + b64u(CryptoJS.HmacSHA256(h + '.' + p, key));",
+              "}",
+              "function J() { try { return pm.response.json(); } catch (e) { return null; } }",
+              "function itemOf(c, pid) { return ((c && c.items) || []).filter(function (i) { return i.productId === pid; })[0]; }",
+              "",
+              "if (!v('user_token')) {",
+              "  api('POST', '/api/auth/login', null, { emailOrPhone: v('user_email') || 'taobattu@gmail.com', password: v('user_password') || 'Abc123@' }, function (c, j) {",
+              "    if (c === 200 && j && j.token) setv('user_token', j.token);",
+              "  });",
+              "}",
+              "if (!v('admin_token')) {",
+              "  api('POST', '/api/auth/login', null, { emailOrPhone: v('admin_email') || 'Admin@gmail.com', password: v('admin_password') || 'Abc123@' }, function (c, j) {",
+              "    if (c === 200 && j && j.token) setv('admin_token', j.token);",
+              "  });",
+              "}"
+            ]
+          }
+        }
+      ],
+      "item": [
+        {
+          "name": "WB_PROD_001 [Q04] - Lấy toàn bộ danh mục công khai (Statement coverage CategoryController -> sp_get_categories)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var B = pm.variables.get('base_url') || 'http://localhost:5084';",
+                  "function v(k) { return pm.collectionVariables.get(k) || pm.environment.get(k) || pm.variables.get(k) || ''; }",
+                  "function setv(k, x) { pm.collectionVariables.set(k, String(x)); if (pm.environment && pm.environment.name) pm.environment.set(k, String(x)); }",
+                  "function api(m, p, t, b, cb) {",
+                  "  var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };",
+                  "  if (t) h['Authorization'] = 'Bearer ' + v(t);",
+                  "  var o = { url: B + p, method: m, header: h };",
+                  "  if (b !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(b) };",
+                  "  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(r ? r.code : 0, j, r); });",
+                  "}",
+                  "function b64u(w) { return CryptoJS.enc.Base64.stringify(w).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+                  "function makeJwt(uid, role, iss, expSec) {",
+                  "  var h = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+                  "  var p = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({",
+                  "    sub: String(uid),",
+                  "    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': String(uid),",
+                  "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+                  "    iss: iss, aud: 'LapZoneClient', exp: Math.floor(Date.now() / 1000) + expSec",
+                  "  })));",
+                  "  var key = v('jwt_key') || 'day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256';",
+                  "  return h + '.' + p + '.' + b64u(CryptoJS.HmacSHA256(h + '.' + p, key));",
+                  "}",
+                  "function J() { try { return pm.response.json(); } catch (e) { return null; } }",
+                  "function itemOf(c, pid) { return ((c && c.items) || []).filter(function (i) { return i.productId === pid; })[0]; }",
+                  "",
+                  "pm.test('HTTP 200 trả mảng danh mục (>=7)', function(){ pm.response.to.have.status(200); pm.expect(J()).to.be.an('array').that.has.lengthOf.at.least(7); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/categories",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "categories"
+              ]
+            },
+            "description": "**Câu hỏi hệ thống (Q04):** Hệ thống lấy danh sách danh mục và chi tiết sản phẩm theo những nhánh nào?\n**File nguồn:** `CategoryController.cs / CategoryService.cs / CategoryRepository.cs / categories.sql`\n**Hàm & Dòng code:** `CategoryController.GetAll (L14) -> sp_get_categories (L4-9)`\n**Kỹ thuật hộp trắng:** Statement Coverage\n**Nhánh / Đường đi:** `GetAll -> GetAllAsync -> SELECT * FROM sp_get_categories() ORDER BY id -> 200 OK`\n**Kỳ vọng theo nhánh code:** HTTP 200 OK. Trả mảng 7 danh mục sắp xếp theo id tăng dần.\n**Ghi chú / Khiếm khuyết cấu trúc:** Nhánh hoạt động chuẩn."
+          },
+          "response": []
+        },
+        {
+          "name": "WB_PROD_002 [Q04] - Xem chi tiết sản phẩm tồn tại — nhánh product != null và tải relatedProducts",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var B = pm.variables.get('base_url') || 'http://localhost:5084';",
+                  "function v(k) { return pm.collectionVariables.get(k) || pm.environment.get(k) || pm.variables.get(k) || ''; }",
+                  "function setv(k, x) { pm.collectionVariables.set(k, String(x)); if (pm.environment && pm.environment.name) pm.environment.set(k, String(x)); }",
+                  "function api(m, p, t, b, cb) {",
+                  "  var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };",
+                  "  if (t) h['Authorization'] = 'Bearer ' + v(t);",
+                  "  var o = { url: B + p, method: m, header: h };",
+                  "  if (b !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(b) };",
+                  "  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(r ? r.code : 0, j, r); });",
+                  "}",
+                  "function b64u(w) { return CryptoJS.enc.Base64.stringify(w).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+                  "function makeJwt(uid, role, iss, expSec) {",
+                  "  var h = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+                  "  var p = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({",
+                  "    sub: String(uid),",
+                  "    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': String(uid),",
+                  "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+                  "    iss: iss, aud: 'LapZoneClient', exp: Math.floor(Date.now() / 1000) + expSec",
+                  "  })));",
+                  "  var key = v('jwt_key') || 'day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256';",
+                  "  return h + '.' + p + '.' + b64u(CryptoJS.HmacSHA256(h + '.' + p, key));",
+                  "}",
+                  "function J() { try { return pm.response.json(); } catch (e) { return null; } }",
+                  "function itemOf(c, pid) { return ((c && c.items) || []).filter(function (i) { return i.productId === pid; })[0]; }",
+                  "",
+                  "pm.test('HTTP 200 nhánh product != null kèm relatedProducts', function(){ pm.response.to.have.status(200); var j=J(); pm.expect(j.product.id).to.eql(1); pm.expect(j.relatedProducts.length).to.be.within(1,4); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/products/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "1"
+              ]
+            },
+            "description": "**Câu hỏi hệ thống (Q04):** Hệ thống lấy danh sách danh mục và chi tiết sản phẩm theo những nhánh nào?\n**File nguồn:** `ProductController.cs / ProductService.cs / products.sql`\n**Hàm & Dòng code:** `ProductController.GetDetail (L15-20) -> ProductService.GetDetailAsync (L12-18) -> sp_get_product_by_id & sp_get_related_products`\n**Kỹ thuật hộp trắng:** Branch Coverage\n**Nhánh / Đường đi:** `product == null (F) -> GetRelatedAsync(catId, id) LIMIT 4 -> Ok({product, relatedProducts}) -> 200 OK`\n**Kỳ vọng theo nhánh code:** HTTP 200 OK. Trả {product: {id:1, ...}, relatedProducts: [tối đa 4 SP cùng danh mục, không chứa id=1]}.\n**Ghi chú / Khiếm khuyết cấu trúc:** [Khiếm khuyết cấu trúc] sp_get_related_products chỉ SELECT id, name, price, image nên stock trên relatedProducts luôn mặc định = 0."
+          },
+          "response": []
+        },
+        {
+          "name": "WB_PROD_003 [Q04] - Xem chi tiết sản phẩm không tồn tại — nhánh product == null trả 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var B = pm.variables.get('base_url') || 'http://localhost:5084';",
+                  "function v(k) { return pm.collectionVariables.get(k) || pm.environment.get(k) || pm.variables.get(k) || ''; }",
+                  "function setv(k, x) { pm.collectionVariables.set(k, String(x)); if (pm.environment && pm.environment.name) pm.environment.set(k, String(x)); }",
+                  "function api(m, p, t, b, cb) {",
+                  "  var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };",
+                  "  if (t) h['Authorization'] = 'Bearer ' + v(t);",
+                  "  var o = { url: B + p, method: m, header: h };",
+                  "  if (b !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(b) };",
+                  "  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(r ? r.code : 0, j, r); });",
+                  "}",
+                  "function b64u(w) { return CryptoJS.enc.Base64.stringify(w).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+                  "function makeJwt(uid, role, iss, expSec) {",
+                  "  var h = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+                  "  var p = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({",
+                  "    sub: String(uid),",
+                  "    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': String(uid),",
+                  "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+                  "    iss: iss, aud: 'LapZoneClient', exp: Math.floor(Date.now() / 1000) + expSec",
+                  "  })));",
+                  "  var key = v('jwt_key') || 'day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256';",
+                  "  return h + '.' + p + '.' + b64u(CryptoJS.HmacSHA256(h + '.' + p, key));",
+                  "}",
+                  "function J() { try { return pm.response.json(); } catch (e) { return null; } }",
+                  "function itemOf(c, pid) { return ((c && c.items) || []).filter(function (i) { return i.productId === pid; })[0]; }",
+                  "",
+                  "pm.test('HTTP 404 nhánh product == null', function(){ pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/products/99999",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "99999"
+              ]
+            },
+            "description": "**Câu hỏi hệ thống (Q04):** Hệ thống lấy danh sách danh mục và chi tiết sản phẩm theo những nhánh nào?\n**File nguồn:** `ProductService.cs / ProductController.cs`\n**Hàm & Dòng code:** `ProductService.GetDetailAsync (L15) -> ProductController.GetDetail (L18)`\n**Kỹ thuật hộp trắng:** Branch Coverage\n**Nhánh / Đường đi:** `product == null (T) -> return (null, Empty) -> if (product == null [T]) -> NotFound() -> 404`\n**Kỳ vọng theo nhánh code:** HTTP 404 Not Found. Không gọi sp_get_related_products.\n**Ghi chú / Khiếm khuyết cấu trúc:** Nhánh hoạt động chuẩn."
+          },
+          "response": []
+        },
+        {
+          "name": "WB_PROD_004 [Q04] - Route constraint {id:int} chặn tham số không phải số nguyên",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var B = pm.variables.get('base_url') || 'http://localhost:5084';",
+                  "function v(k) { return pm.collectionVariables.get(k) || pm.environment.get(k) || pm.variables.get(k) || ''; }",
+                  "function setv(k, x) { pm.collectionVariables.set(k, String(x)); if (pm.environment && pm.environment.name) pm.environment.set(k, String(x)); }",
+                  "function api(m, p, t, b, cb) {",
+                  "  var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };",
+                  "  if (t) h['Authorization'] = 'Bearer ' + v(t);",
+                  "  var o = { url: B + p, method: m, header: h };",
+                  "  if (b !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(b) };",
+                  "  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(r ? r.code : 0, j, r); });",
+                  "}",
+                  "function b64u(w) { return CryptoJS.enc.Base64.stringify(w).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+                  "function makeJwt(uid, role, iss, expSec) {",
+                  "  var h = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+                  "  var p = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({",
+                  "    sub: String(uid),",
+                  "    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': String(uid),",
+                  "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+                  "    iss: iss, aud: 'LapZoneClient', exp: Math.floor(Date.now() / 1000) + expSec",
+                  "  })));",
+                  "  var key = v('jwt_key') || 'day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256';",
+                  "  return h + '.' + p + '.' + b64u(CryptoJS.HmacSHA256(h + '.' + p, key));",
+                  "}",
+                  "function J() { try { return pm.response.json(); } catch (e) { return null; } }",
+                  "function itemOf(c, pid) { return ((c && c.items) || []).filter(function (i) { return i.productId === pid; })[0]; }",
+                  "",
+                  "pm.test('HTTP 404 route constraint {id:int}', function(){ pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/products/abc",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "abc"
+              ]
+            },
+            "description": "**Câu hỏi hệ thống (Q04):** Hệ thống lấy danh sách danh mục và chi tiết sản phẩm theo những nhánh nào?\n**File nguồn:** `ProductController.cs`\n**Hàm & Dòng code:** `[HttpGet('{id:int}')] (L14)`\n**Kỹ thuật hộp trắng:** Routing Constraint Branch\n**Nhánh / Đường đi:** `Route constraint {id:int} không khớp 'abc' -> 404 Not Found`\n**Kỳ vọng theo nhánh code:** HTTP 404 Not Found. Khác với OrderController ({id} không có :int trả 400).\n**Ghi chú / Khiếm khuyết cấu trúc:** Nhánh hoạt động chuẩn."
+          },
+          "response": []
+        },
+        {
+          "name": "WB_PROD_005 [Q05] - Tìm kiếm qua route alias /api/search với tham số keyword (nhánh !IsNullOrEmpty(keyword) = True)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var B = pm.variables.get('base_url') || 'http://localhost:5084';",
+                  "function v(k) { return pm.collectionVariables.get(k) || pm.environment.get(k) || pm.variables.get(k) || ''; }",
+                  "function setv(k, x) { pm.collectionVariables.set(k, String(x)); if (pm.environment && pm.environment.name) pm.environment.set(k, String(x)); }",
+                  "function api(m, p, t, b, cb) {",
+                  "  var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };",
+                  "  if (t) h['Authorization'] = 'Bearer ' + v(t);",
+                  "  var o = { url: B + p, method: m, header: h };",
+                  "  if (b !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(b) };",
+                  "  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(r ? r.code : 0, j, r); });",
+                  "}",
+                  "function b64u(w) { return CryptoJS.enc.Base64.stringify(w).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+                  "function makeJwt(uid, role, iss, expSec) {",
+                  "  var h = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+                  "  var p = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({",
+                  "    sub: String(uid),",
+                  "    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': String(uid),",
+                  "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+                  "    iss: iss, aud: 'LapZoneClient', exp: Math.floor(Date.now() / 1000) + expSec",
+                  "  })));",
+                  "  var key = v('jwt_key') || 'day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256';",
+                  "  return h + '.' + p + '.' + b64u(CryptoJS.HmacSHA256(h + '.' + p, key));",
+                  "}",
+                  "function J() { try { return pm.response.json(); } catch (e) { return null; } }",
+                  "function itemOf(c, pid) { return ((c && c.items) || []).filter(function (i) { return i.productId === pid; })[0]; }",
+                  "",
+                  "pm.test('HTTP 200 /api/search?keyword=Dell', function(){ pm.response.to.have.status(200); pm.expect(J().products.length).to.be.above(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/search?keyword=Dell",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "keyword",
+                  "value": "Dell"
+                }
+              ]
+            },
+            "description": "**Câu hỏi hệ thống (Q05):** Hệ thống tìm kiếm sản phẩm ưu tiên tham số keyword/query và lọc điều kiện WHERE ra sao?\n**File nguồn:** `ProductController.cs / products.sql`\n**Hàm & Dòng code:** `ProductController.Search (L24, L32) -> sp_search_products (L58-60)`\n**Kỹ thuật hộp trắng:** Branch Coverage (Ternary Operator)\n**Nhánh / Đường đi:** `!string.IsNullOrEmpty(keyword) [T] -> effectiveKeyword = keyword -> p.name ILIKE '%Dell%'`\n**Kỳ vọng theo nhánh code:** HTTP 200 OK. Phủ route thứ 2 [HttpGet('/api/search')] và vế True của toán tử 3 ngôi.\n**Ghi chú / Khiếm khuyết cấu trúc:** Nhánh hoạt động chuẩn."
+          },
+          "response": []
+        },
+        {
+          "name": "WB_PROD_006 [Q05] - Tìm kiếm với tham số query (nhánh !IsNullOrEmpty(keyword) = False -> fallback sang query)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var B = pm.variables.get('base_url') || 'http://localhost:5084';",
+                  "function v(k) { return pm.collectionVariables.get(k) || pm.environment.get(k) || pm.variables.get(k) || ''; }",
+                  "function setv(k, x) { pm.collectionVariables.set(k, String(x)); if (pm.environment && pm.environment.name) pm.environment.set(k, String(x)); }",
+                  "function api(m, p, t, b, cb) {",
+                  "  var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };",
+                  "  if (t) h['Authorization'] = 'Bearer ' + v(t);",
+                  "  var o = { url: B + p, method: m, header: h };",
+                  "  if (b !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(b) };",
+                  "  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(r ? r.code : 0, j, r); });",
+                  "}",
+                  "function b64u(w) { return CryptoJS.enc.Base64.stringify(w).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+                  "function makeJwt(uid, role, iss, expSec) {",
+                  "  var h = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+                  "  var p = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({",
+                  "    sub: String(uid),",
+                  "    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': String(uid),",
+                  "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+                  "    iss: iss, aud: 'LapZoneClient', exp: Math.floor(Date.now() / 1000) + expSec",
+                  "  })));",
+                  "  var key = v('jwt_key') || 'day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256';",
+                  "  return h + '.' + p + '.' + b64u(CryptoJS.HmacSHA256(h + '.' + p, key));",
+                  "}",
+                  "function J() { try { return pm.response.json(); } catch (e) { return null; } }",
+                  "function itemOf(c, pid) { return ((c && c.items) || []).filter(function (i) { return i.productId === pid; })[0]; }",
+                  "",
+                  "pm.test('HTTP 200 fallback tham số query=MacBook', function(){ pm.response.to.have.status(200); pm.expect(J().products.length).to.be.above(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/products?query=MacBook",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "query",
+                  "value": "MacBook"
+                }
+              ]
+            },
+            "description": "**Câu hỏi hệ thống (Q05):** Hệ thống tìm kiếm sản phẩm ưu tiên tham số keyword/query và lọc điều kiện WHERE ra sao?\n**File nguồn:** `ProductController.cs`\n**Hàm & Dòng code:** `ProductController.Search (L32)`\n**Kỹ thuật hộp trắng:** Branch Coverage (Ternary Operator)\n**Nhánh / Đường đi:** `!string.IsNullOrEmpty(keyword) [F] -> effectiveKeyword = query -> p.name ILIKE '%MacBook%'`\n**Kỳ vọng theo nhánh code:** HTTP 200 OK. Phủ vế False của toán tử 3 ngôi trong ProductController.Search.\n**Ghi chú / Khiếm khuyết cấu trúc:** Nhánh hoạt động chuẩn."
+          },
+          "response": []
+        },
+        {
+          "name": "WB_PROD_007 [Q05] - Truyền đồng thời cả keyword và query — kiểm chứng độ ưu tiên của keyword",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var B = pm.variables.get('base_url') || 'http://localhost:5084';",
+                  "function v(k) { return pm.collectionVariables.get(k) || pm.environment.get(k) || pm.variables.get(k) || ''; }",
+                  "function setv(k, x) { pm.collectionVariables.set(k, String(x)); if (pm.environment && pm.environment.name) pm.environment.set(k, String(x)); }",
+                  "function api(m, p, t, b, cb) {",
+                  "  var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };",
+                  "  if (t) h['Authorization'] = 'Bearer ' + v(t);",
+                  "  var o = { url: B + p, method: m, header: h };",
+                  "  if (b !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(b) };",
+                  "  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(r ? r.code : 0, j, r); });",
+                  "}",
+                  "function b64u(w) { return CryptoJS.enc.Base64.stringify(w).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+                  "function makeJwt(uid, role, iss, expSec) {",
+                  "  var h = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+                  "  var p = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({",
+                  "    sub: String(uid),",
+                  "    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': String(uid),",
+                  "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+                  "    iss: iss, aud: 'LapZoneClient', exp: Math.floor(Date.now() / 1000) + expSec",
+                  "  })));",
+                  "  var key = v('jwt_key') || 'day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256';",
+                  "  return h + '.' + p + '.' + b64u(CryptoJS.HmacSHA256(h + '.' + p, key));",
+                  "}",
+                  "function J() { try { return pm.response.json(); } catch (e) { return null; } }",
+                  "function itemOf(c, pid) { return ((c && c.items) || []).filter(function (i) { return i.productId === pid; })[0]; }",
+                  "",
+                  "pm.test('HTTP 200 keyword ưu tiên hơn query', function(){ pm.response.to.have.status(200); var ps=J().products; pm.expect(ps.length).to.be.above(0); ps.forEach(function(p){ pm.expect(p.name.toLowerCase()).to.include('dell'); }); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/products?keyword=Dell&query=MacBook",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "keyword",
+                  "value": "Dell"
+                },
+                {
+                  "key": "query",
+                  "value": "MacBook"
+                }
+              ]
+            },
+            "description": "**Câu hỏi hệ thống (Q05):** Hệ thống tìm kiếm sản phẩm ưu tiên tham số keyword/query và lọc điều kiện WHERE ra sao?\n**File nguồn:** `ProductController.cs`\n**Hàm & Dòng code:** `ProductController.Search (L32)`\n**Kỹ thuật hộp trắng:** Condition Coverage\n**Nhánh / Đường đi:** `keyword='Dell' (non-empty) & query='MacBook' -> effectiveKeyword = 'Dell'`\n**Kỳ vọng theo nhánh code:** HTTP 200 OK. Kết quả trả về toàn bộ là Dell (keyword thắng query).\n**Ghi chú / Khiếm khuyết cấu trúc:** Nhánh hoạt động chuẩn."
+          },
+          "response": []
+        },
+        {
+          "name": "WB_PROD_008 [Q05] - Tìm kiếm khớp vế phải OR trong sp_search_products (pd.more_info ILIKE)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var B = pm.variables.get('base_url') || 'http://localhost:5084';",
+                  "function v(k) { return pm.collectionVariables.get(k) || pm.environment.get(k) || pm.variables.get(k) || ''; }",
+                  "function setv(k, x) { pm.collectionVariables.set(k, String(x)); if (pm.environment && pm.environment.name) pm.environment.set(k, String(x)); }",
+                  "function api(m, p, t, b, cb) {",
+                  "  var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };",
+                  "  if (t) h['Authorization'] = 'Bearer ' + v(t);",
+                  "  var o = { url: B + p, method: m, header: h };",
+                  "  if (b !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(b) };",
+                  "  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(r ? r.code : 0, j, r); });",
+                  "}",
+                  "function b64u(w) { return CryptoJS.enc.Base64.stringify(w).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+                  "function makeJwt(uid, role, iss, expSec) {",
+                  "  var h = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+                  "  var p = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({",
+                  "    sub: String(uid),",
+                  "    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': String(uid),",
+                  "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+                  "    iss: iss, aud: 'LapZoneClient', exp: Math.floor(Date.now() / 1000) + expSec",
+                  "  })));",
+                  "  var key = v('jwt_key') || 'day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256';",
+                  "  return h + '.' + p + '.' + b64u(CryptoJS.HmacSHA256(h + '.' + p, key));",
+                  "}",
+                  "function J() { try { return pm.response.json(); } catch (e) { return null; } }",
+                  "function itemOf(c, pid) { return ((c && c.items) || []).filter(function (i) { return i.productId === pid; })[0]; }",
+                  "",
+                  "pm.test('HTTP 200 phủ nhánh OR pd.more_info ILIKE', function(){ pm.response.to.have.status(200); pm.expect(J().products.length).to.be.above(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/products?keyword=Chi%20Ti%E1%BA%BFt%20C%E1%BA%A5u%20H%C3%ACnh",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "keyword",
+                  "value": "Chi%20Ti%E1%BA%BFt%20C%E1%BA%A5u%20H%C3%ACnh"
+                }
+              ]
+            },
+            "description": "**Câu hỏi hệ thống (Q05):** Hệ thống tìm kiếm sản phẩm ưu tiên tham số keyword/query và lọc điều kiện WHERE ra sao?\n**File nguồn:** `products.sql`\n**Hàm & Dòng code:** `sp_search_products (L59-60)`\n**Kỹ thuật hộp trắng:** Condition Coverage (OR branch)\n**Nhánh / Đường đi:** `p.name ILIKE [F] OR pd.more_info ILIKE '%Chi Tiết Cấu Hình%' [T]`\n**Kỳ vọng theo nhánh code:** HTTP 200 OK. Phủ nhánh tìm kiếm trên bảng JOIN product_details.more_info.\n**Ghi chú / Khiếm khuyết cấu trúc:** Nhánh hoạt động chuẩn."
+          },
+          "response": []
+        },
+        {
+          "name": "WB_PROD_009 [Q05] - Lọc theo categoryId (nhánh p_category_id IS NOT NULL)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var B = pm.variables.get('base_url') || 'http://localhost:5084';",
+                  "function v(k) { return pm.collectionVariables.get(k) || pm.environment.get(k) || pm.variables.get(k) || ''; }",
+                  "function setv(k, x) { pm.collectionVariables.set(k, String(x)); if (pm.environment && pm.environment.name) pm.environment.set(k, String(x)); }",
+                  "function api(m, p, t, b, cb) {",
+                  "  var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };",
+                  "  if (t) h['Authorization'] = 'Bearer ' + v(t);",
+                  "  var o = { url: B + p, method: m, header: h };",
+                  "  if (b !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(b) };",
+                  "  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(r ? r.code : 0, j, r); });",
+                  "}",
+                  "function b64u(w) { return CryptoJS.enc.Base64.stringify(w).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+                  "function makeJwt(uid, role, iss, expSec) {",
+                  "  var h = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+                  "  var p = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({",
+                  "    sub: String(uid),",
+                  "    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': String(uid),",
+                  "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+                  "    iss: iss, aud: 'LapZoneClient', exp: Math.floor(Date.now() / 1000) + expSec",
+                  "  })));",
+                  "  var key = v('jwt_key') || 'day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256';",
+                  "  return h + '.' + p + '.' + b64u(CryptoJS.HmacSHA256(h + '.' + p, key));",
+                  "}",
+                  "function J() { try { return pm.response.json(); } catch (e) { return null; } }",
+                  "function itemOf(c, pid) { return ((c && c.items) || []).filter(function (i) { return i.productId === pid; })[0]; }",
+                  "",
+                  "pm.test('HTTP 200 lọc categoryId=1', function(){ pm.response.to.have.status(200); var ps=J().products; pm.expect(ps.length).to.be.above(0); ps.forEach(function(p){ pm.expect(p.categoryId).to.eql(1); }); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/products?categoryId=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "categoryId",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "**Câu hỏi hệ thống (Q05):** Hệ thống tìm kiếm sản phẩm ưu tiên tham số keyword/query và lọc điều kiện WHERE ra sao?\n**File nguồn:** `products.sql`\n**Hàm & Dòng code:** `sp_search_products (L61)`\n**Kỹ thuật hộp trắng:** Condition Coverage\n**Nhánh / Đường đi:** `(p_category_id IS NULL [F] OR p.category_id = 1 [T])`\n**Kỳ vọng theo nhánh code:** HTTP 200 OK. Mọi sản phẩm trả về đều có categoryId == 1.\n**Ghi chú / Khiếm khuyết cấu trúc:** Nhánh hoạt động chuẩn."
+          },
+          "response": []
+        },
+        {
+          "name": "WB_PROD_010 [Q05] - Lọc theo khoảng giá minPrice & maxPrice (nhánh p.price >= min AND p.price <= max)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var B = pm.variables.get('base_url') || 'http://localhost:5084';",
+                  "function v(k) { return pm.collectionVariables.get(k) || pm.environment.get(k) || pm.variables.get(k) || ''; }",
+                  "function setv(k, x) { pm.collectionVariables.set(k, String(x)); if (pm.environment && pm.environment.name) pm.environment.set(k, String(x)); }",
+                  "function api(m, p, t, b, cb) {",
+                  "  var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };",
+                  "  if (t) h['Authorization'] = 'Bearer ' + v(t);",
+                  "  var o = { url: B + p, method: m, header: h };",
+                  "  if (b !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(b) };",
+                  "  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(r ? r.code : 0, j, r); });",
+                  "}",
+                  "function b64u(w) { return CryptoJS.enc.Base64.stringify(w).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+                  "function makeJwt(uid, role, iss, expSec) {",
+                  "  var h = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+                  "  var p = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({",
+                  "    sub: String(uid),",
+                  "    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': String(uid),",
+                  "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+                  "    iss: iss, aud: 'LapZoneClient', exp: Math.floor(Date.now() / 1000) + expSec",
+                  "  })));",
+                  "  var key = v('jwt_key') || 'day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256';",
+                  "  return h + '.' + p + '.' + b64u(CryptoJS.HmacSHA256(h + '.' + p, key));",
+                  "}",
+                  "function J() { try { return pm.response.json(); } catch (e) { return null; } }",
+                  "function itemOf(c, pid) { return ((c && c.items) || []).filter(function (i) { return i.productId === pid; })[0]; }",
+                  "",
+                  "pm.test('HTTP 200 biên minPrice=maxPrice=22990000', function(){ pm.response.to.have.status(200); var ps=J().products; pm.expect(ps.length).to.eql(4); ps.forEach(function(p){ pm.expect(p.price).to.eql(22990000); }); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/products?minPrice=22990000&maxPrice=22990000",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "minPrice",
+                  "value": "22990000"
+                },
+                {
+                  "key": "maxPrice",
+                  "value": "22990000"
+                }
+              ]
+            },
+            "description": "**Câu hỏi hệ thống (Q05):** Hệ thống tìm kiếm sản phẩm ưu tiên tham số keyword/query và lọc điều kiện WHERE ra sao?\n**File nguồn:** `products.sql`\n**Hàm & Dòng code:** `sp_search_products (L62-63)`\n**Kỹ thuật hộp trắng:** Condition & Boundary Coverage\n**Nhánh / Đường đi:** `p_min_price IS NOT NULL (T) & p_max_price IS NOT NULL (T) -> biên 22990000`\n**Kỳ vọng theo nhánh code:** HTTP 200 OK. Trả đúng 4 sản phẩm có giá = 22,990,000.\n**Ghi chú / Khiếm khuyết cấu trúc:** Nhánh hoạt động chuẩn. Lưu ý: code không chặn minPrice > maxPrice hoặc giá âm."
+          },
+          "response": []
+        },
+        {
+          "name": "WB_PROD_011 [Q05] - Lọc theo cpu (nhánh p_cpu IS NOT NULL -> pd.cpu ILIKE)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var B = pm.variables.get('base_url') || 'http://localhost:5084';",
+                  "function v(k) { return pm.collectionVariables.get(k) || pm.environment.get(k) || pm.variables.get(k) || ''; }",
+                  "function setv(k, x) { pm.collectionVariables.set(k, String(x)); if (pm.environment && pm.environment.name) pm.environment.set(k, String(x)); }",
+                  "function api(m, p, t, b, cb) {",
+                  "  var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };",
+                  "  if (t) h['Authorization'] = 'Bearer ' + v(t);",
+                  "  var o = { url: B + p, method: m, header: h };",
+                  "  if (b !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(b) };",
+                  "  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(r ? r.code : 0, j, r); });",
+                  "}",
+                  "function b64u(w) { return CryptoJS.enc.Base64.stringify(w).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+                  "function makeJwt(uid, role, iss, expSec) {",
+                  "  var h = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+                  "  var p = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({",
+                  "    sub: String(uid),",
+                  "    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': String(uid),",
+                  "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+                  "    iss: iss, aud: 'LapZoneClient', exp: Math.floor(Date.now() / 1000) + expSec",
+                  "  })));",
+                  "  var key = v('jwt_key') || 'day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256';",
+                  "  return h + '.' + p + '.' + b64u(CryptoJS.HmacSHA256(h + '.' + p, key));",
+                  "}",
+                  "function J() { try { return pm.response.json(); } catch (e) { return null; } }",
+                  "function itemOf(c, pid) { return ((c && c.items) || []).filter(function (i) { return i.productId === pid; })[0]; }",
+                  "",
+                  "pm.test('HTTP 200 lọc cpu=i7', function(){ pm.response.to.have.status(200); pm.expect(J().products.length).to.be.above(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/products?cpu=i7",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "cpu",
+                  "value": "i7"
+                }
+              ]
+            },
+            "description": "**Câu hỏi hệ thống (Q05):** Hệ thống tìm kiếm sản phẩm ưu tiên tham số keyword/query và lọc điều kiện WHERE ra sao?\n**File nguồn:** `products.sql`\n**Hàm & Dòng code:** `sp_search_products (L64)`\n**Kỹ thuật hộp trắng:** Condition Coverage\n**Nhánh / Đường đi:** `p_cpu IS NULL [F] OR pd.cpu ILIKE '%i7%' [T]`\n**Kỳ vọng theo nhánh code:** HTTP 200 OK. Trả các sản phẩm có cpu chứa 'i7'.\n**Ghi chú / Khiếm khuyết cấu trúc:** Nhánh hoạt động chuẩn."
+          },
+          "response": []
+        },
+        {
+          "name": "WB_PROD_012 [Q05] - Lọc theo gpu (nhánh p_gpu IS NOT NULL -> pd.gpu ILIKE)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var B = pm.variables.get('base_url') || 'http://localhost:5084';",
+                  "function v(k) { return pm.collectionVariables.get(k) || pm.environment.get(k) || pm.variables.get(k) || ''; }",
+                  "function setv(k, x) { pm.collectionVariables.set(k, String(x)); if (pm.environment && pm.environment.name) pm.environment.set(k, String(x)); }",
+                  "function api(m, p, t, b, cb) {",
+                  "  var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };",
+                  "  if (t) h['Authorization'] = 'Bearer ' + v(t);",
+                  "  var o = { url: B + p, method: m, header: h };",
+                  "  if (b !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(b) };",
+                  "  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(r ? r.code : 0, j, r); });",
+                  "}",
+                  "function b64u(w) { return CryptoJS.enc.Base64.stringify(w).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+                  "function makeJwt(uid, role, iss, expSec) {",
+                  "  var h = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+                  "  var p = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({",
+                  "    sub: String(uid),",
+                  "    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': String(uid),",
+                  "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+                  "    iss: iss, aud: 'LapZoneClient', exp: Math.floor(Date.now() / 1000) + expSec",
+                  "  })));",
+                  "  var key = v('jwt_key') || 'day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256';",
+                  "  return h + '.' + p + '.' + b64u(CryptoJS.HmacSHA256(h + '.' + p, key));",
+                  "}",
+                  "function J() { try { return pm.response.json(); } catch (e) { return null; } }",
+                  "function itemOf(c, pid) { return ((c && c.items) || []).filter(function (i) { return i.productId === pid; })[0]; }",
+                  "",
+                  "pm.test('HTTP 200 lọc gpu=RTX 4060', function(){ pm.response.to.have.status(200); pm.expect(J().products.length).to.be.above(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/products?gpu=RTX%204060",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "gpu",
+                  "value": "RTX%204060"
+                }
+              ]
+            },
+            "description": "**Câu hỏi hệ thống (Q05):** Hệ thống tìm kiếm sản phẩm ưu tiên tham số keyword/query và lọc điều kiện WHERE ra sao?\n**File nguồn:** `products.sql`\n**Hàm & Dòng code:** `sp_search_products (L65)`\n**Kỹ thuật hộp trắng:** Condition Coverage\n**Nhánh / Đường đi:** `p_gpu IS NULL [F] OR pd.gpu ILIKE '%RTX 4060%' [T]`\n**Kỳ vọng theo nhánh code:** HTTP 200 OK. Trả các sản phẩm có gpu chứa 'RTX 4060'.\n**Ghi chú / Khiếm khuyết cấu trúc:** Nhánh hoạt động chuẩn."
+          },
+          "response": []
+        },
+        {
+          "name": "WB_PROD_013 [Q05] - Lọc theo ram (nhánh p_ram IS NOT NULL -> pd.ram ILIKE)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var B = pm.variables.get('base_url') || 'http://localhost:5084';",
+                  "function v(k) { return pm.collectionVariables.get(k) || pm.environment.get(k) || pm.variables.get(k) || ''; }",
+                  "function setv(k, x) { pm.collectionVariables.set(k, String(x)); if (pm.environment && pm.environment.name) pm.environment.set(k, String(x)); }",
+                  "function api(m, p, t, b, cb) {",
+                  "  var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };",
+                  "  if (t) h['Authorization'] = 'Bearer ' + v(t);",
+                  "  var o = { url: B + p, method: m, header: h };",
+                  "  if (b !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(b) };",
+                  "  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(r ? r.code : 0, j, r); });",
+                  "}",
+                  "function b64u(w) { return CryptoJS.enc.Base64.stringify(w).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+                  "function makeJwt(uid, role, iss, expSec) {",
+                  "  var h = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+                  "  var p = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({",
+                  "    sub: String(uid),",
+                  "    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': String(uid),",
+                  "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+                  "    iss: iss, aud: 'LapZoneClient', exp: Math.floor(Date.now() / 1000) + expSec",
+                  "  })));",
+                  "  var key = v('jwt_key') || 'day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256';",
+                  "  return h + '.' + p + '.' + b64u(CryptoJS.HmacSHA256(h + '.' + p, key));",
+                  "}",
+                  "function J() { try { return pm.response.json(); } catch (e) { return null; } }",
+                  "function itemOf(c, pid) { return ((c && c.items) || []).filter(function (i) { return i.productId === pid; })[0]; }",
+                  "",
+                  "pm.test('HTTP 200 lọc ram=32GB', function(){ pm.response.to.have.status(200); pm.expect(J().products.length).to.be.above(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/products?ram=32GB",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "ram",
+                  "value": "32GB"
+                }
+              ]
+            },
+            "description": "**Câu hỏi hệ thống (Q05):** Hệ thống tìm kiếm sản phẩm ưu tiên tham số keyword/query và lọc điều kiện WHERE ra sao?\n**File nguồn:** `products.sql`\n**Hàm & Dòng code:** `sp_search_products (L66)`\n**Kỹ thuật hộp trắng:** Condition Coverage\n**Nhánh / Đường đi:** `p_ram IS NULL [F] OR pd.ram ILIKE '%32GB%' [T]`\n**Kỳ vọng theo nhánh code:** HTTP 200 OK. Trả các sản phẩm có ram chứa '32GB'.\n**Ghi chú / Khiếm khuyết cấu trúc:** Nhánh hoạt động chuẩn."
+          },
+          "response": []
+        },
+        {
+          "name": "WB_PROD_014 [Q05] - Lọc theo storage & screen (nhánh p_storage & p_screen IS NOT NULL)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var B = pm.variables.get('base_url') || 'http://localhost:5084';",
+                  "function v(k) { return pm.collectionVariables.get(k) || pm.environment.get(k) || pm.variables.get(k) || ''; }",
+                  "function setv(k, x) { pm.collectionVariables.set(k, String(x)); if (pm.environment && pm.environment.name) pm.environment.set(k, String(x)); }",
+                  "function api(m, p, t, b, cb) {",
+                  "  var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };",
+                  "  if (t) h['Authorization'] = 'Bearer ' + v(t);",
+                  "  var o = { url: B + p, method: m, header: h };",
+                  "  if (b !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(b) };",
+                  "  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(r ? r.code : 0, j, r); });",
+                  "}",
+                  "function b64u(w) { return CryptoJS.enc.Base64.stringify(w).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+                  "function makeJwt(uid, role, iss, expSec) {",
+                  "  var h = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+                  "  var p = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({",
+                  "    sub: String(uid),",
+                  "    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': String(uid),",
+                  "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+                  "    iss: iss, aud: 'LapZoneClient', exp: Math.floor(Date.now() / 1000) + expSec",
+                  "  })));",
+                  "  var key = v('jwt_key') || 'day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256';",
+                  "  return h + '.' + p + '.' + b64u(CryptoJS.HmacSHA256(h + '.' + p, key));",
+                  "}",
+                  "function J() { try { return pm.response.json(); } catch (e) { return null; } }",
+                  "function itemOf(c, pid) { return ((c && c.items) || []).filter(function (i) { return i.productId === pid; })[0]; }",
+                  "",
+                  "pm.test('HTTP 200 lọc storage=1TB & screen=OLED', function(){ pm.response.to.have.status(200); pm.expect(J().products.length).to.be.above(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/products?storage=1TB&screen=OLED",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "storage",
+                  "value": "1TB"
+                },
+                {
+                  "key": "screen",
+                  "value": "OLED"
+                }
+              ]
+            },
+            "description": "**Câu hỏi hệ thống (Q05):** Hệ thống tìm kiếm sản phẩm ưu tiên tham số keyword/query và lọc điều kiện WHERE ra sao?\n**File nguồn:** `products.sql`\n**Hàm & Dòng code:** `sp_search_products (L67-68)`\n**Kỹ thuật hộp trắng:** Condition Coverage (Multiple AND)\n**Nhánh / Đường đi:** `pd.storage ILIKE '%1TB%' [T] AND pd.screen ILIKE '%OLED%' [T]`\n**Kỳ vọng theo nhánh code:** HTTP 200 OK. Phủ đồng thời 2 nhánh lọc storage và screen.\n**Ghi chú / Khiếm khuyết cấu trúc:** Nhánh hoạt động chuẩn."
+          },
+          "response": []
+        },
+        {
+          "name": "WB_PROD_015 [Q06] - Sắp xếp mặc định sort='newest' (nhánh CASE WHEN p_sort = 'newest' THEN p.id DESC)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var B = pm.variables.get('base_url') || 'http://localhost:5084';",
+                  "function v(k) { return pm.collectionVariables.get(k) || pm.environment.get(k) || pm.variables.get(k) || ''; }",
+                  "function setv(k, x) { pm.collectionVariables.set(k, String(x)); if (pm.environment && pm.environment.name) pm.environment.set(k, String(x)); }",
+                  "function api(m, p, t, b, cb) {",
+                  "  var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };",
+                  "  if (t) h['Authorization'] = 'Bearer ' + v(t);",
+                  "  var o = { url: B + p, method: m, header: h };",
+                  "  if (b !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(b) };",
+                  "  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(r ? r.code : 0, j, r); });",
+                  "}",
+                  "function b64u(w) { return CryptoJS.enc.Base64.stringify(w).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+                  "function makeJwt(uid, role, iss, expSec) {",
+                  "  var h = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+                  "  var p = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({",
+                  "    sub: String(uid),",
+                  "    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': String(uid),",
+                  "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+                  "    iss: iss, aud: 'LapZoneClient', exp: Math.floor(Date.now() / 1000) + expSec",
+                  "  })));",
+                  "  var key = v('jwt_key') || 'day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256';",
+                  "  return h + '.' + p + '.' + b64u(CryptoJS.HmacSHA256(h + '.' + p, key));",
+                  "}",
+                  "function J() { try { return pm.response.json(); } catch (e) { return null; } }",
+                  "function itemOf(c, pid) { return ((c && c.items) || []).filter(function (i) { return i.productId === pid; })[0]; }",
+                  "",
+                  "pm.test('HTTP 200 sort=newest mặc định, size=12', function(){ pm.response.to.have.status(200); var j=J(); pm.expect(j.products.length).to.eql(12); pm.expect(j.totalElements).to.be.at.least(40); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/products",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ]
+            },
+            "description": "**Câu hỏi hệ thống (Q06):** Hệ thống sắp xếp và tính toán phân trang sản phẩm rẽ nhánh như thế nào?\n**File nguồn:** `products.sql / ProductController.cs`\n**Hàm & Dòng code:** `sp_search_products ORDER BY (L72) -> ProductController.Search default params (L30)`\n**Kỹ thuật hộp trắng:** Branch Coverage (CASE WHEN 3)\n**Nhánh / Đường đi:** `price_asc (F) -> price_desc (F) -> newest (T) -> ORDER BY p.id DESC, mặc định page=0, size=12`\n**Kỳ vọng theo nhánh code:** HTTP 200 OK. Trả 12 sản phẩm đầu theo id giảm dần, totalElements=40, totalPages=4.\n**Ghi chú / Khiếm khuyết cấu trúc:** Nhánh hoạt động chuẩn."
+          },
+          "response": []
+        },
+        {
+          "name": "WB_PROD_016 [Q06] - Sắp xếp giá tăng dần sort='price_asc' (nhánh CASE WHEN 1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var B = pm.variables.get('base_url') || 'http://localhost:5084';",
+                  "function v(k) { return pm.collectionVariables.get(k) || pm.environment.get(k) || pm.variables.get(k) || ''; }",
+                  "function setv(k, x) { pm.collectionVariables.set(k, String(x)); if (pm.environment && pm.environment.name) pm.environment.set(k, String(x)); }",
+                  "function api(m, p, t, b, cb) {",
+                  "  var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };",
+                  "  if (t) h['Authorization'] = 'Bearer ' + v(t);",
+                  "  var o = { url: B + p, method: m, header: h };",
+                  "  if (b !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(b) };",
+                  "  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(r ? r.code : 0, j, r); });",
+                  "}",
+                  "function b64u(w) { return CryptoJS.enc.Base64.stringify(w).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+                  "function makeJwt(uid, role, iss, expSec) {",
+                  "  var h = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+                  "  var p = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({",
+                  "    sub: String(uid),",
+                  "    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': String(uid),",
+                  "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+                  "    iss: iss, aud: 'LapZoneClient', exp: Math.floor(Date.now() / 1000) + expSec",
+                  "  })));",
+                  "  var key = v('jwt_key') || 'day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256';",
+                  "  return h + '.' + p + '.' + b64u(CryptoJS.HmacSHA256(h + '.' + p, key));",
+                  "}",
+                  "function J() { try { return pm.response.json(); } catch (e) { return null; } }",
+                  "function itemOf(c, pid) { return ((c && c.items) || []).filter(function (i) { return i.productId === pid; })[0]; }",
+                  "",
+                  "pm.test('HTTP 200 CASE WHEN price_asc', function(){ pm.response.to.have.status(200); var ps=J().products; for(var i=1;i<ps.length;i++) pm.expect(ps[i].price).to.be.at.least(ps[i-1].price); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/products?sort=price_asc&size=10",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "sort",
+                  "value": "price_asc"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "**Câu hỏi hệ thống (Q06):** Hệ thống sắp xếp và tính toán phân trang sản phẩm rẽ nhánh như thế nào?\n**File nguồn:** `products.sql`\n**Hàm & Dòng code:** `sp_search_products ORDER BY (L70)`\n**Kỹ thuật hộp trắng:** Branch Coverage (CASE WHEN 1)\n**Nhánh / Đường đi:** `p_sort = 'price_asc' (T) -> ORDER BY p.price ASC`\n**Kỳ vọng theo nhánh code:** HTTP 200 OK. Giá sản phẩm tăng dần đơn điệu (products[i].price <= products[i+1].price).\n**Ghi chú / Khiếm khuyết cấu trúc:** Nhánh hoạt động chuẩn."
+          },
+          "response": []
+        },
+        {
+          "name": "WB_PROD_017 [Q06] - Sắp xếp giá giảm dần sort='price_desc' (nhánh CASE WHEN 2)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var B = pm.variables.get('base_url') || 'http://localhost:5084';",
+                  "function v(k) { return pm.collectionVariables.get(k) || pm.environment.get(k) || pm.variables.get(k) || ''; }",
+                  "function setv(k, x) { pm.collectionVariables.set(k, String(x)); if (pm.environment && pm.environment.name) pm.environment.set(k, String(x)); }",
+                  "function api(m, p, t, b, cb) {",
+                  "  var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };",
+                  "  if (t) h['Authorization'] = 'Bearer ' + v(t);",
+                  "  var o = { url: B + p, method: m, header: h };",
+                  "  if (b !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(b) };",
+                  "  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(r ? r.code : 0, j, r); });",
+                  "}",
+                  "function b64u(w) { return CryptoJS.enc.Base64.stringify(w).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+                  "function makeJwt(uid, role, iss, expSec) {",
+                  "  var h = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+                  "  var p = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({",
+                  "    sub: String(uid),",
+                  "    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': String(uid),",
+                  "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+                  "    iss: iss, aud: 'LapZoneClient', exp: Math.floor(Date.now() / 1000) + expSec",
+                  "  })));",
+                  "  var key = v('jwt_key') || 'day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256';",
+                  "  return h + '.' + p + '.' + b64u(CryptoJS.HmacSHA256(h + '.' + p, key));",
+                  "}",
+                  "function J() { try { return pm.response.json(); } catch (e) { return null; } }",
+                  "function itemOf(c, pid) { return ((c && c.items) || []).filter(function (i) { return i.productId === pid; })[0]; }",
+                  "",
+                  "pm.test('HTTP 200 CASE WHEN price_desc', function(){ pm.response.to.have.status(200); var ps=J().products; for(var i=1;i<ps.length;i++) pm.expect(ps[i].price).to.be.at.most(ps[i-1].price); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/products?sort=price_desc&size=10",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "sort",
+                  "value": "price_desc"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "**Câu hỏi hệ thống (Q06):** Hệ thống sắp xếp và tính toán phân trang sản phẩm rẽ nhánh như thế nào?\n**File nguồn:** `products.sql`\n**Hàm & Dòng code:** `sp_search_products ORDER BY (L71)`\n**Kỹ thuật hộp trắng:** Branch Coverage (CASE WHEN 2)\n**Nhánh / Đường đi:** `p_sort = 'price_desc' (T) -> ORDER BY p.price DESC`\n**Kỳ vọng theo nhánh code:** HTTP 200 OK. Giá sản phẩm giảm dần đơn điệu (products[i].price >= products[i+1].price).\n**Ghi chú / Khiếm khuyết cấu trúc:** Nhánh hoạt động chuẩn."
+          },
+          "response": []
+        },
+        {
+          "name": "WB_PROD_018 [Q06] - Sắp xếp với giá trị lạ sort='unknown' — phủ nhánh cả 3 CASE WHEN đều NULL",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var B = pm.variables.get('base_url') || 'http://localhost:5084';",
+                  "function v(k) { return pm.collectionVariables.get(k) || pm.environment.get(k) || pm.variables.get(k) || ''; }",
+                  "function setv(k, x) { pm.collectionVariables.set(k, String(x)); if (pm.environment && pm.environment.name) pm.environment.set(k, String(x)); }",
+                  "function api(m, p, t, b, cb) {",
+                  "  var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };",
+                  "  if (t) h['Authorization'] = 'Bearer ' + v(t);",
+                  "  var o = { url: B + p, method: m, header: h };",
+                  "  if (b !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(b) };",
+                  "  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(r ? r.code : 0, j, r); });",
+                  "}",
+                  "function b64u(w) { return CryptoJS.enc.Base64.stringify(w).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+                  "function makeJwt(uid, role, iss, expSec) {",
+                  "  var h = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+                  "  var p = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({",
+                  "    sub: String(uid),",
+                  "    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': String(uid),",
+                  "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+                  "    iss: iss, aud: 'LapZoneClient', exp: Math.floor(Date.now() / 1000) + expSec",
+                  "  })));",
+                  "  var key = v('jwt_key') || 'day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256';",
+                  "  return h + '.' + p + '.' + b64u(CryptoJS.HmacSHA256(h + '.' + p, key));",
+                  "}",
+                  "function J() { try { return pm.response.json(); } catch (e) { return null; } }",
+                  "function itemOf(c, pid) { return ((c && c.items) || []).filter(function (i) { return i.productId === pid; })[0]; }",
+                  "",
+                  "pm.test('HTTP 200 sort lạ (cả 3 CASE WHEN NULL)', function(){ pm.response.to.have.status(200); pm.expect(J().products.length).to.be.above(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/products?sort=unknown_sort",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "sort",
+                  "value": "unknown_sort"
+                }
+              ]
+            },
+            "description": "**Câu hỏi hệ thống (Q06):** Hệ thống sắp xếp và tính toán phân trang sản phẩm rẽ nhánh như thế nào?\n**File nguồn:** `products.sql`\n**Hàm & Dòng code:** `sp_search_products ORDER BY (L70-72)`\n**Kỹ thuật hộp trắng:** Branch Coverage (Implicit ELSE NULL)\n**Nhánh / Đường đi:** `price_asc (F) & price_desc (F) & newest (F) -> ORDER BY NULL, NULL, NULL -> 200 OK`\n**Kỳ vọng theo nhánh code:** HTTP 200 OK. Phủ nhánh ngầm khi cả 3 CASE WHEN đều trả NULL (không có thứ tự đảm bảo).\n**Ghi chú / Khiếm khuyết cấu trúc:** [Khiếm khuyết cấu trúc] Thiếu nhánh ELSE fallback về p.id DESC hoặc validate 400 Bad Request."
+          },
+          "response": []
+        },
+        {
+          "name": "WB_PROD_019 [Q06] - Kết quả rỗng — phủ nhánh rows.Count == 0 trong ProductRepository.SearchAsync",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var B = pm.variables.get('base_url') || 'http://localhost:5084';",
+                  "function v(k) { return pm.collectionVariables.get(k) || pm.environment.get(k) || pm.variables.get(k) || ''; }",
+                  "function setv(k, x) { pm.collectionVariables.set(k, String(x)); if (pm.environment && pm.environment.name) pm.environment.set(k, String(x)); }",
+                  "function api(m, p, t, b, cb) {",
+                  "  var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };",
+                  "  if (t) h['Authorization'] = 'Bearer ' + v(t);",
+                  "  var o = { url: B + p, method: m, header: h };",
+                  "  if (b !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(b) };",
+                  "  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(r ? r.code : 0, j, r); });",
+                  "}",
+                  "function b64u(w) { return CryptoJS.enc.Base64.stringify(w).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+                  "function makeJwt(uid, role, iss, expSec) {",
+                  "  var h = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+                  "  var p = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({",
+                  "    sub: String(uid),",
+                  "    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': String(uid),",
+                  "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+                  "    iss: iss, aud: 'LapZoneClient', exp: Math.floor(Date.now() / 1000) + expSec",
+                  "  })));",
+                  "  var key = v('jwt_key') || 'day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256';",
+                  "  return h + '.' + p + '.' + b64u(CryptoJS.HmacSHA256(h + '.' + p, key));",
+                  "}",
+                  "function J() { try { return pm.response.json(); } catch (e) { return null; } }",
+                  "function itemOf(c, pid) { return ((c && c.items) || []).filter(function (i) { return i.productId === pid; })[0]; }",
+                  "",
+                  "pm.test('HTTP 200 nhánh rows.Count == 0', function(){ pm.response.to.have.status(200); var j=J(); pm.expect(j.products).to.eql([]); pm.expect(j.totalElements).to.eql(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/products?keyword=WB_NO_MATCH_9999",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "keyword",
+                  "value": "WB_NO_MATCH_9999"
+                }
+              ]
+            },
+            "description": "**Câu hỏi hệ thống (Q06):** Hệ thống sắp xếp và tính toán phân trang sản phẩm rẽ nhánh như thế nào?\n**File nguồn:** `ProductRepository.cs`\n**Hàm & Dòng code:** `ProductRepository.SearchAsync (L43)`\n**Kỹ thuật hộp trắng:** Branch Coverage (Ternary Operator)\n**Nhánh / Đường đi:** `rows.Count > 0 [F] -> total = 0 -> totalPages = 0 -> 200 OK`\n**Kỳ vọng theo nhánh code:** HTTP 200 OK. Phủ nhánh False của rows.Count > 0, trả {products:[], totalElements:0, totalPages:0}.\n**Ghi chú / Khiếm khuyết cấu trúc:** [Khiếm khuyết cấu trúc] Khi page=100 vượt quá số trang, rows.Count==0 cũng làm totalElements bị báo sai thành 0 thay vì 40."
+          },
+          "response": []
+        },
+        {
+          "name": "WB_PROD_020 [Q06] - Phân trang chia lẻ size=7 — kiểm chứng công thức Math.Ceiling(total / (double)size)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var B = pm.variables.get('base_url') || 'http://localhost:5084';",
+                  "function v(k) { return pm.collectionVariables.get(k) || pm.environment.get(k) || pm.variables.get(k) || ''; }",
+                  "function setv(k, x) { pm.collectionVariables.set(k, String(x)); if (pm.environment && pm.environment.name) pm.environment.set(k, String(x)); }",
+                  "function api(m, p, t, b, cb) {",
+                  "  var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };",
+                  "  if (t) h['Authorization'] = 'Bearer ' + v(t);",
+                  "  var o = { url: B + p, method: m, header: h };",
+                  "  if (b !== undefined) o.body = { mode: 'raw', raw: JSON.stringify(b) };",
+                  "  pm.sendRequest(o, function (e, r) { var j = null; try { j = r.json(); } catch (x) {} cb(r ? r.code : 0, j, r); });",
+                  "}",
+                  "function b64u(w) { return CryptoJS.enc.Base64.stringify(w).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }",
+                  "function makeJwt(uid, role, iss, expSec) {",
+                  "  var h = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));",
+                  "  var p = b64u(CryptoJS.enc.Utf8.parse(JSON.stringify({",
+                  "    sub: String(uid),",
+                  "    'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': String(uid),",
+                  "    'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': role,",
+                  "    iss: iss, aud: 'LapZoneClient', exp: Math.floor(Date.now() / 1000) + expSec",
+                  "  })));",
+                  "  var key = v('jwt_key') || 'day-la-chuoi-bi-mat-toi-thieu-32-ky-tu-cho-hmacsha256';",
+                  "  return h + '.' + p + '.' + b64u(CryptoJS.HmacSHA256(h + '.' + p, key));",
+                  "}",
+                  "function J() { try { return pm.response.json(); } catch (e) { return null; } }",
+                  "function itemOf(c, pid) { return ((c && c.items) || []).filter(function (i) { return i.productId === pid; })[0]; }",
+                  "",
+                  "pm.test('HTTP 200 Math.Ceiling(total/7.0)', function(){ pm.response.to.have.status(200); var j=J(); pm.expect(j.totalPages).to.eql(Math.ceil(j.totalElements/7)); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/products?page=5&size=7",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "5"
+                },
+                {
+                  "key": "size",
+                  "value": "7"
+                }
+              ]
+            },
+            "description": "**Câu hỏi hệ thống (Q06):** Hệ thống sắp xếp và tính toán phân trang sản phẩm rẽ nhánh như thế nào?\n**File nguồn:** `ProductController.cs`\n**Hàm & Dòng code:** `ProductController.Search (L38)`\n**Kỹ thuật hộp trắng:** Arithmetic & Boundary Coverage\n**Nhánh / Đường đi:** `total=40, size=7 -> Math.Ceiling(40 / 7.0) = 6, trang cuối page=5 có 5 phần tử`\n**Kỳ vọng theo nhánh code:** HTTP 200 OK. Trả totalPages=6, currentPage=5, products.length=5.\n**Ghi chú / Khiếm khuyết cấu trúc:** [Khiếm khuyết cấu trúc] Thiếu validate size <= 0 (size=0 làm (int)Math.Ceiling(0/0.0) = -2147483648) và page < 0 (OFFSET âm gây 500)."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

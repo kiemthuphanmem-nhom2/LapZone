@@ -1,0 +1,462 @@
+{
+  "WB_AUTH_001": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. Đăng nhập Email USER thành công, sinh JWT | Body: {\"token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwiaHR0cDovL3NjaGVtYXMueG1sc29hcC5vcmcvd3MvMjAwNS8wNS9pZGVudGl0eS9jbGFpbXMvbmFtZWlkZW50aWZpZXIiOiIxIiwiaHR0cDovL3NjaGVtY"
+  },
+  "WB_AUTH_002": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. Khớp nhánh OR u.phone = p_value | Body: {\"token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwiaHR0cDovL3NjaGVtYXMueG1sc29hcC5vcmcvd3MvMjAwNS8wNS9pZGVudGl0eS9jbGFpbXMvbmFtZWlkZW50aWZpZXIiOiIxIiwiaHR0cDovL3NjaGVtY"
+  },
+  "WB_AUTH_003": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. Đăng nhập ADMIN thành công, claim Role='ADMIN' | Body: {\"token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIyIiwiaHR0cDovL3NjaGVtYXMueG1sc29hcC5vcmcvd3MvMjAwNS8wNS9pZGVudGl0eS9jbGFpbXMvbmFtZWlkZW50aWZpZXIiOiIyIiwiaHR0cDovL3NjaGVtY"
+  },
+  "WB_AUTH_004": {
+    "status": "PASS",
+    "http_code": 401,
+    "actual": "[Chạy thực tế] HTTP 401. Phủ nhánh short-circuit user == null | Body: {\"message\":\"Sai tài khoản hoặc mật khẩu!\"}"
+  },
+  "WB_AUTH_005": {
+    "status": "PASS",
+    "http_code": 401,
+    "actual": "[Chạy thực tế] HTTP 401. Phủ nhánh !BCrypt.Verify | Body: {\"message\":\"Sai tài khoản hoặc mật khẩu!\"}"
+  },
+  "WB_AUTH_006": {
+    "status": "PASS",
+    "http_code": 401,
+    "actual": "[Chạy thực tế] HTTP 401. Xác nhận toán tử '=' phân biệt hoa thường trả 401 (ghi nhận khiếm khuyết) | Body: {\"message\":\"Sai tài khoản hoặc mật khẩu!\"}"
+  },
+  "WB_AUTH_007": {
+    "status": "PASS",
+    "http_code": 400,
+    "actual": "[Chạy thực tế] HTTP 400. Phủ nhánh catch(ArgumentException) | Body: {\"message\":\"Mật khẩu xác nhận không khớp!\"}"
+  },
+  "WB_AUTH_008": {
+    "status": "PASS",
+    "http_code": 400,
+    "actual": "[Chạy thực tế] HTTP 400. Phủ nhánh EXISTS email=p -> catch(InvalidOperationException) | Body: {\"message\":\"Email hoặc Số điện thoại đã tồn tại!\"}"
+  },
+  "WB_AUTH_009": {
+    "status": "PASS",
+    "http_code": 400,
+    "actual": "[Chạy thực tế] HTTP 400. Phủ nhánh EXISTS phone=p -> catch(InvalidOperationException) | Body: {\"message\":\"Email hoặc Số điện thoại đã tồn tại!\"}"
+  },
+  "WB_AUTH_010": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. Đăng ký happy path thành công, userId=3 | Body: {\"message\":\"Đăng ký thành công!\",\"userId\":3}"
+  },
+  "WB_AUTH_011": {
+    "status": "PASS",
+    "http_code": 400,
+    "actual": "[Chạy thực tế] HTTP 400. ASP.NET Core chặn non-nullable = null ở tầng Model Binding | Body: {\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"errors\":{\"Password\":[\"The Password field is required.\"]"
+  },
+  "WB_AUTH_012": {
+    "status": "PASS",
+    "http_code": 401,
+    "actual": "[Chạy thực tế] HTTP 401. Chặn truy cập [Authorize] khi thiếu Header Authorization | Body: "
+  },
+  "WB_AUTH_013": {
+    "status": "PASS",
+    "http_code": 401,
+    "actual": "[Chạy thực tế] HTTP 401. ValidateLifetime=true chặn JWT hết hạn | Body: "
+  },
+  "WB_AUTH_014": {
+    "status": "PASS",
+    "http_code": 401,
+    "actual": "[Chạy thực tế] HTTP 401. ValidateIssuer=true chặn JWT sai Issuer | Body: "
+  },
+  "WB_AUTH_015": {
+    "status": "PASS",
+    "http_code": 403,
+    "actual": "[Chạy thực tế] HTTP 403. Policy AdminOnly chặn role='USER' với 403 | Body: "
+  },
+  "WB_AUTH_016": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. Policy AdminOnly cho phép role='ADMIN' truy cập | Body: {\"revenue\":0}"
+  },
+  "WB_PROD_001": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. Trả đúng 7 danh mục | Body: [{\"id\":1,\"name\":\"Acer\"},{\"id\":2,\"name\":\"Gigabyte\"},{\"id\":3,\"name\":\"Apple\"},{\"id\":4,\"name\":\"Asus\"},{\"id\":5,\"name\":\"Dell\"},{\"id\":6,\"name\":\"HP\"},{\"id\":7,\"name\":\"Lenovo\"}]"
+  },
+  "WB_PROD_002": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. Trả product id=1 và 4 relatedProducts cùng danh mục | Body: {\"product\":{\"id\":1,\"name\":\"Dell G15 5530 2023 i5-13450HX RAM 16GB SSD 512GB RTX 3050 15.6\\\" FHD 120Hz\",\"price\":22990000.00,\"stock\":2,\"image\":\"assets/Dell_gaming_G15_5530_img0.jpg\","
+  },
+  "WB_PROD_003": {
+    "status": "PASS",
+    "http_code": 404,
+    "actual": "[Chạy thực tế] HTTP 404. Phủ nhánh product == null -> NotFound 404 | Body: {\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.5\",\"title\":\"Not Found\",\"status\":404,\"traceId\":\"00-1d5bcbbbd74ce83e463c28959a5045d1-eb3acea10118594a-00\"}"
+  },
+  "WB_PROD_004": {
+    "status": "PASS",
+    "http_code": 404,
+    "actual": "[Chạy thực tế] HTTP 404. Route constraint {id:int} không khớp 'abc' -> 404 | Body: "
+  },
+  "WB_PROD_005": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. Route /api/search + keyword=Dell trả 5 SP | Body: {\"products\":[{\"id\":109,\"name\":\"Dell Alienware m16 R2 (2024)\",\"price\":52990000.00,\"stock\":3,\"image\":\"assets/dell_alienware_m16_img0.jpg\",\"categoryId\":5,\"categoryName\":null,\"cpu\":\"In"
+  },
+  "WB_PROD_006": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. Nhánh fallback sang query=MacBook trả 8 SP | Body: {\"products\":[{\"id\":118,\"name\":\"MacBook Pro 16 inch M3 Max (2024)\",\"price\":89990000.00,\"stock\":5,\"image\":\"assets/macbook_pro_16_m3max_img0.jpg\",\"categoryId\":3,\"categoryName\":null,\"c"
+  },
+  "WB_PROD_007": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. keyword ưu tiên hơn query, trả 5 SP Dell | Body: {\"products\":[{\"id\":109,\"name\":\"Dell Alienware m16 R2 (2024)\",\"price\":52990000.00,\"stock\":3,\"image\":\"assets/dell_alienware_m16_img0.jpg\",\"categoryId\":5,\"categoryName\":null,\"cpu\":\"In"
+  },
+  "WB_PROD_008": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. Phủ nhánh OR pd.more_info ILIKE, trả 12 SP | Body: {\"products\":[{\"id\":118,\"name\":\"MacBook Pro 16 inch M3 Max (2024)\",\"price\":89990000.00,\"stock\":5,\"image\":\"assets/macbook_pro_16_m3max_img0.jpg\",\"categoryId\":3,\"categoryName\":null,\"c"
+  },
+  "WB_PROD_009": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. Lọc categoryId=1 trả 6 SP Acer | Body: {\"products\":[{\"id\":103,\"name\":\"Acer Swift Go 14 OLED (2024)\",\"price\":19990000.00,\"stock\":10,\"image\":\"assets/acer_swift_go14_img0.jpg\",\"categoryId\":1,\"categoryName\":null,\"cpu\":\"Inte"
+  },
+  "WB_PROD_010": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. Biên giá min=max=22990000 trả đúng 4 SP | Body: {\"products\":[{\"id\":114,\"name\":\"HP Victus 16 (2024)\",\"price\":22990000.00,\"stock\":15,\"image\":\"assets/hp_victus_16_img0.jpg\",\"categoryId\":6,\"categoryName\":null,\"cpu\":\"Intel Core i5 13"
+  },
+  "WB_PROD_011": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. Lọc cpu=i7 trả 8 SP | Body: {\"products\":[{\"id\":111,\"name\":\"Lenovo LOQ 15IRX9 (2024)\",\"price\":23990000.00,\"stock\":25,\"image\":\"assets/lenovo_loq_15_img0.jpg\",\"categoryId\":7,\"categoryName\":null,\"cpu\":\"Intel Core"
+  },
+  "WB_PROD_012": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. Lọc gpu=RTX 4060 trả 4 SP | Body: {\"products\":[{\"id\":113,\"name\":\"HP Omen 16 (2024)\",\"price\":31500000.00,\"stock\":7,\"image\":\"assets/hp_omen_16_img0.jpg\",\"categoryId\":6,\"categoryName\":null,\"cpu\":\"AMD Ryzen 7 7840HS (8"
+  },
+  "WB_PROD_013": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. Lọc ram=32GB trả 6 SP | Body: {\"products\":[{\"id\":21,\"name\":\"Dell Precision 5580\",\"price\":35000000.00,\"stock\":1,\"image\":\"assets/dohoakythuat.webp\",\"categoryId\":5,\"categoryName\":null,\"cpu\":\"Dell Precision 5580\",\""
+  },
+  "WB_PROD_014": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. Lọc storage=1TB & screen=OLED trả 4 SP | Body: {\"products\":[{\"id\":106,\"name\":\"Asus Zenbook S 13 OLED (2024)\",\"price\":29990000.00,\"stock\":5,\"image\":\"assets/asus_zenbook_s13_img0.jpg\",\"categoryId\":4,\"categoryName\":null,\"cpu\":\"Int"
+  },
+  "WB_PROD_015": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. Mặc định newest, size=12, totalElements=40, totalPages=4 | Body: {\"products\":[{\"id\":118,\"name\":\"MacBook Pro 16 inch M3 Max (2024)\",\"price\":89990000.00,\"stock\":5,\"image\":\"assets/macbook_pro_16_m3max_img0.jpg\",\"categoryId\":3,\"categoryName\":null,\"c"
+  },
+  "WB_PROD_016": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. CASE WHEN price_asc sắp xếp giá tăng dần | Body: {\"products\":[{\"id\":13,\"name\":\"Lenovo IdeaPad Slim 3 15IRH10 2025 i5 13420H RAM 16GB SSD 512GB 15.1\\\" 2.5K OLED 165Hz\",\"price\":17890000.00,\"stock\":0,\"image\":\"assets/ideapad_slim3_15"
+  },
+  "WB_PROD_017": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. CASE WHEN price_desc sắp xếp giá giảm dần | Body: {\"products\":[{\"id\":118,\"name\":\"MacBook Pro 16 inch M3 Max (2024)\",\"price\":89990000.00,\"stock\":5,\"image\":\"assets/macbook_pro_16_m3max_img0.jpg\",\"categoryId\":3,\"categoryName\":null,\"c"
+  },
+  "WB_PROD_018": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. Phủ nhánh cả 3 CASE WHEN đều NULL -> vẫn trả 200 OK | Body: {\"products\":[{\"id\":2,\"name\":\"Gigabyte Gaming A16 GA6H CMHH2VN893SH i5-13420H RAM 16GB SSD 512GB RTX 4050 16\\\" FHD+ 165Hz\",\"price\":22990000.00,\"stock\":3,\"image\":\"assets/gigabyte_gam"
+  },
+  "WB_PROD_019": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. Phủ nhánh rows.Count == 0 -> totalElements=0 | Body: {\"products\":[],\"currentPage\":0,\"totalPages\":0,\"totalElements\":0}"
+  },
+  "WB_PROD_020": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. Math.Ceiling(40/7.0)=6, trang cuối có 5 SP | Body: {\"products\":[{\"id\":5,\"name\":\"Acer Shadow Knight 6 i7 14650HX RAM 16GB SSD 1TB RTX 4060 16\\\" 2.5K 240Hz\",\"price\":25990000.00,\"stock\":1,\"image\":\"assets/acer_sadow_desc_img0.png\",\"cat"
+  },
+  "WB_CART_001": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. Giỏ hàng trống -> items=[], total=0 | Body: {\"items\":[],\"total\":0}"
+  },
+  "WB_CART_002": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. Nhánh ELSE INSERT sp_add_to_cart -> ci_101=1, qty=2 | Body: {\"success\":true}"
+  },
+  "WB_CART_003": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. Nhánh IF UPDATE sp_add_to_cart -> cộng dồn qty từ 2 lên 3 | Body: {\"success\":true}"
+  },
+  "WB_CART_004": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. LEAST(99, stock=2) kẹp quantity=2 | Body: {\"success\":true}"
+  },
+  "WB_CART_005": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. GetCartAsync Sum trên 2 SP = 144950000.0 | Body: {\"items\":[{\"id\":2,\"quantity\":2,\"productId\":1,\"productName\":\"Dell G15 5530 2023 i5-13450HX RAM 16GB SSD 512GB RTX 3050 15.6\\\" FHD 120Hz\",\"price\":22990000.00,\"image\":\"assets/Dell_gam"
+  },
+  "WB_CART_006": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. sp_update_cart_quantity nhánh UPDATE -> qty=4 | Body: {\"success\":true}"
+  },
+  "WB_CART_007": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. sp_update_cart_quantity LEAST(500, 2) = 2 | Body: {\"success\":true}"
+  },
+  "WB_CART_008": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. sp_update_cart_quantity nhánh <= 0 tự động DELETE & RETURN | Body: {\"success\":true}"
+  },
+  "WB_CART_009": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. CartController.Remove -> sp_remove_cart_item xóa thành công | Body: {\"success\":true}"
+  },
+  "WB_CART_010": {
+    "status": "PASS",
+    "http_code": 401,
+    "actual": "[Chạy thực tế] HTTP 401. Basis Path 1: selectedCartItemIds không JWT -> 401 | Body: {\"message\":\"Vui lòng đăng nhập để thanh toán giỏ hàng.\"}"
+  },
+  "WB_CART_011": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. Basis Path 2: foreach 0 vòng lặp -> tạo đơn total=0 | Body: {\"orderId\":1,\"total\":0,\"paymentMethod\":\"COD\"}"
+  },
+  "WB_CART_012": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. Basis Path 3: foreach 1 vòng (COD), orderId=2, đã xóa cart item | Body: {\"orderId\":2,\"total\":32990000.00,\"paymentMethod\":\"COD\"}"
+  },
+  "WB_CART_013": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. Basis Path 4: foreach N=2 vòng (BANK), orderId=3 | Body: {\"orderId\":3,\"total\":57580000.00,\"paymentMethod\":\"BANK\"}"
+  },
+  "WB_CART_014": {
+    "status": "PASS",
+    "http_code": 400,
+    "actual": "[Chạy thực tế] HTTP 400. Basis Path 5: buyNowProductId không tồn tại -> 400 | Body: {\"message\":\"Sản phẩm không tồn tại.\"}"
+  },
+  "WB_CART_015": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. Basis Path 6a: Mua ngay Guest qty=2, orderId=4 | Body: {\"orderId\":4,\"total\":49180000.00,\"paymentMethod\":\"COD\"}"
+  },
+  "WB_CART_016": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. Basis Path 6b: BuyNowQuantity ?? 1 mặc định = 1 và gắn userId=1 | Body: {\"orderId\":5,\"total\":27990000.00,\"paymentMethod\":\"BANK\"}"
+  },
+  "WB_CART_017": {
+    "status": "PASS",
+    "http_code": 400,
+    "actual": "[Chạy thực tế] HTTP 400. Basis Path 7: Không có giỏ lẫn buyNow -> nhánh else 400 | Body: {\"message\":\"Không có sản phẩm để thanh toán.\"}"
+  },
+  "WB_CART_018": {
+    "status": "PASS",
+    "http_code": 400,
+    "actual": "[Chạy thực tế] HTTP 400. Pattern { Count: > 0 } = False với mảng rỗng [] -> 400 | Body: {\"message\":\"Không có sản phẩm để thanh toán.\"}"
+  },
+  "WB_CART_019": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. GREATEST(3 - 10, 0) kẹp stock SP 109 về 0 | Body: {\"orderId\":6,\"total\":529900000.00,\"paymentMethod\":\"COD\"}"
+  },
+  "WB_CART_020": {
+    "status": "PASS",
+    "http_code": 400,
+    "actual": "[Chạy thực tế] HTTP 400. Phủ nhánh catch(Exception) thứ 3 trong CheckoutController (PostgresException 22001) | Body: {\"message\":\"Có lỗi xảy ra: 22001: value too long for type character varying(20)\"}"
+  },
+  "WB_CART_021": {
+    "status": "PASS",
+    "http_code": 400,
+    "actual": "[Chạy thực tế] HTTP 400. Model Binding chặn customerName=null -> 400 | Body: {\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"errors\":{\"CustomerName\":[\"The CustomerName field is req"
+  },
+  "WB_CART_022": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. Nhánh ELSE của sp_create_order gán status='CHỜ THANH TOÁN' | Body: {\"orderId\":8,\"total\":19990000.00,\"paymentMethod\":\"VNPAY\"}"
+  },
+  "WB_ORD_001": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. GetProfile nhánh user != null, ẩn password ([JsonIgnore]) | Body: {\"id\":1,\"fullName\":\"User Seed\",\"email\":\"taobattu@gmail.com\",\"phone\":\"0900000001\",\"address\":\"123 Đường Láng, Hà Nội\",\"role\":\"USER\"}"
+  },
+  "WB_ORD_002": {
+    "status": "PASS",
+    "http_code": 404,
+    "actual": "[Chạy thực tế] HTTP 404. GetProfile nhánh user == null -> 404 NotFound | Body: {\"message\":\"Không tìm thấy người dùng.\"}"
+  },
+  "WB_ORD_003": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. UpdateProfile happy path -> 200 OK | Body: {\"success\":true}"
+  },
+  "WB_ORD_004": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. UpdateProfile nullable Phone?=null & Address?=null -> 200 OK | Body: {\"success\":true}"
+  },
+  "WB_ORD_005": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. sp_update_profile UPDATE 0 dòng vẫn trả 200 OK (ghi nhận khiếm khuyết) | Body: {\"success\":true}"
+  },
+  "WB_ORD_006": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. OrderService.LookupAsync khớp orderId=4 & SĐT | Body: {\"orderId\":4}"
+  },
+  "WB_ORD_007": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. customerPhone.Trim() loại bỏ khoảng trắng thành công | Body: {\"orderId\":4}"
+  },
+  "WB_ORD_008": {
+    "status": "PASS",
+    "http_code": 404,
+    "actual": "[Chạy thực tế] HTTP 404. Phủ nhánh short-circuit order == null -> catch(KeyNotFoundException) 404 | Body: {\"message\":\"Không tìm thấy đơn hàng hoặc SĐT không khớp.\"}"
+  },
+  "WB_ORD_009": {
+    "status": "PASS",
+    "http_code": 404,
+    "actual": "[Chạy thực tế] HTTP 404. Phủ nhánh vế phải OR CustomerPhone != Trim() -> 404 | Body: {\"message\":\"Không tìm thấy đơn hàng hoặc SĐT không khớp.\"}"
+  },
+  "WB_ORD_010": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. OrderService.GetDetailAsync trả đơn 4 kèm 1 details | Body: {\"id\":4,\"totalAmount\":49180000.00,\"status\":\"CHỜ XÁC NHẬN\",\"orderDate\":\"2026-12-09T05:58:09.398678\",\"customerName\":\"Le Van A\",\"customerPhone\":\"0901234567\",\"address\":\"123 Cầu Giấy, H"
+  },
+  "WB_ORD_011": {
+    "status": "PASS",
+    "http_code": 404,
+    "actual": "[Chạy thực tế] HTTP 404. OrderService.GetDetailAsync nhánh order == null -> 404 | Body: {\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.5\",\"title\":\"Not Found\",\"status\":404,\"traceId\":\"00-008d1f1ceabafedaa8fbd7e2785c13d2-9d1e607d9edd3927-00\"}"
+  },
+  "WB_ORD_012": {
+    "status": "PASS",
+    "http_code": 400,
+    "actual": "[Chạy thực tế] HTTP 400. Route {id} với 'abc' -> model binding trả 400 | Body: {\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":400,\"errors\":{\"id\":[\"The value 'abc' is not valid.\"]},\"trace"
+  },
+  "WB_ADM_001": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. sp_current_month_revenue COALESCE(NULL, 0) = 0 | Body: {\"revenue\":0}"
+  },
+  "WB_ADM_002": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. AdminDashboardController.GetStats trả đủ 6 trường thống kê | Body: {\"productCount\":40,\"categoryCount\":7,\"orderCount\":7,\"userCount\":3,\"revenue\":0,\"recentOrders\":[{\"id\":8,\"customername\":\"WB Else Pay\",\"totalamount\":19990000.00,\"status\":\"CHỜ THANH TOÁ"
+  },
+  "WB_ADM_003": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. sp_current_month_revenue SUM > 0 = 49180000.0 | Body: {\"revenue\":49180000.00}"
+  },
+  "WB_ADM_004": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. AdminCategoryController.GetAll trả 7 danh mục | Body: [{\"id\":1,\"name\":\"Acer\"},{\"id\":2,\"name\":\"Gigabyte\"},{\"id\":3,\"name\":\"Apple\"},{\"id\":4,\"name\":\"Asus\"},{\"id\":5,\"name\":\"Dell\"},{\"id\":6,\"name\":\"HP\"},{\"id\":7,\"name\":\"Lenovo\"}]"
+  },
+  "WB_ADM_005": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. sp_save_category nhánh IF p_id IS NULL -> tạo cat_id=8 | Body: {\"success\":true,\"id\":8}"
+  },
+  "WB_ADM_006": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. sp_save_category nhánh ELSE UPDATE thành công | Body: {\"success\":true,\"id\":8}"
+  },
+  "WB_ADM_007": {
+    "status": "PASS",
+    "http_code": 400,
+    "actual": "[Chạy thực tế] HTTP 400. AdminCategoryController.Save phủ nhánh catch(Exception) 23505 | Body: {\"success\":false,\"message\":\"23505: duplicate key value violates unique constraint \\\"categories_name_key\\\"\\r\\n\\r\\nDETAIL: Detail redacted as it may contain sensitive data. Specify '"
+  },
+  "WB_ADM_008": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. AdminCategoryController.Delete nhánh try thành công | Body: {\"success\":true}"
+  },
+  "WB_ADM_009": {
+    "status": "PASS",
+    "http_code": 400,
+    "actual": "[Chạy thực tế] HTTP 400. AdminCategoryController.Delete phủ nhánh catch FK 23503 | Body: {\"success\":false,\"message\":\"Không thể xóa! Danh mục đang chứa sản phẩm.\"}"
+  },
+  "WB_ADM_010": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. AdminProductController.Save nhánh CreateAsync -> prod_id=119 | Body: {\"success\":true,\"id\":119}"
+  },
+  "WB_ADM_011": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. AdminProductController.Save nhánh UpdateAsync + ON CONFLICT DO UPDATE | Body: {\"success\":true,\"id\":119}"
+  },
+  "WB_ADM_012": {
+    "status": "PASS",
+    "http_code": 400,
+    "actual": "[Chạy thực tế] HTTP 400. AdminProductController.Save phủ nhánh catch(Exception) FK | Body: {\"success\":false,\"message\":\"23503: insert or update on table \\\"products\\\" violates foreign key constraint \\\"products_category_id_fkey\\\"\\r\\n\\r\\nDETAIL: Detail redacted as it may con"
+  },
+  "WB_ADM_013": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. AdminProductController.Delete nhánh try thành công | Body: {\"success\":true}"
+  },
+  "WB_ADM_014": {
+    "status": "PASS",
+    "http_code": 400,
+    "actual": "[Chạy thực tế] HTTP 400. AdminProductController.Delete phủ nhánh catch FK order_details | Body: {\"success\":false,\"message\":\"Không thể xóa sản phẩm.\"}"
+  },
+  "WB_ADM_015": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. AdminOrderController.Search nhánh endDate.HasValue=False, total=7 | Body: {\"orders\":[{\"id\":8,\"totalAmount\":19990000.00,\"status\":\"CHỜ THANH TOÁN\",\"orderDate\":\"2026-12-09T05:58:09.491914\",\"customerName\":\"WB Else Pay\",\"customerPhone\":\"0901234567\",\"address\":"
+  },
+  "WB_ADM_016": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. AdminOrderController.Search phủ endDate.HasValue=True & cả 4 bộ lọc SQL | Body: {\"orders\":[{\"id\":4,\"totalAmount\":49180000.00,\"status\":\"HOÀN THÀNH\",\"orderDate\":\"2026-12-09T05:58:09.398678\",\"customerName\":\"Le Van A\",\"customerPhone\":\"0901234567\",\"address\":\"\",\"pay"
+  },
+  "WB_ADM_017": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. OrderRepository.SearchPagedAsync nhánh rows.Count == 0 | Body: {\"orders\":[],\"currentPage\":0,\"totalPages\":0,\"totalElements\":0}"
+  },
+  "WB_ADM_018": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. AdminOrderController.UpdateStatus nhánh !IsNullOrEmpty(NewStatus) = True | Body: {\"success\":true}"
+  },
+  "WB_ADM_019": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. AdminOrderController.UpdateStatus nhánh fallback sang dto.Status | Body: {\"success\":true}"
+  },
+  "WB_ADM_020": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. UserRepository.SearchPagedAsync phủ cả 2 nhánh rows.Count > 0 và == 0 | Body: {\"users\":[{\"id\":1,\"fullName\":\"User Seed\",\"email\":\"taobattu@gmail.com\",\"phone\":\"0900000001\",\"address\":\"123 Đường Láng, Hà Nội\",\"role\":\"USER\"}],\"currentPage\":0,\"totalPages\":1,\"totalE"
+  },
+  "WB_ADM_021": {
+    "status": "PASS",
+    "http_code": 200,
+    "actual": "[Chạy thực tế] HTTP 200. AdminUserController.UpdateRole + Delete nhánh try thành công cho userId=3 | Body: {\"success\":true}"
+  },
+  "WB_ADM_022": {
+    "status": "PASS",
+    "http_code": 400,
+    "actual": "[Chạy thực tế] HTTP 400. AdminUserController.Delete phủ nhánh catch FK orders.user_id | Body: {\"success\":false,\"message\":\"Không thể xóa do người này đã có lịch sử mua hàng!\"}"
+  }
+}
