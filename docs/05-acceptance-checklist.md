@@ -1,13 +1,15 @@
-# Checklist bàn giao cho AI agent
+# 05. Cổng nghiệm thu
 
-- [ ] `dotnet restore` và `dotnet build` thành công; API khởi động với DB sạch từ full setup, không thiếu function/table, Swagger truy cập được trong Development.
-- [ ] Trang `/` tải được, đủ 14 route AngularJS, CSS/JS/ảnh không 404; thao tác trên UI gọi đúng API cùng origin.
-- [ ] 26 cặp method/route trong [hợp đồng API](03-api-and-data-contract.md) hiện diện; phân quyền 401/403, JSON camelCase và nhánh lỗi được kiểm tra.
-- [ ] Đủ 8 bảng, index, 32 hàm SQL, seed 7 danh mục + 18 sản phẩm + 2 account; kiểm tra bằng truy vấn trực tiếp sau nạp.
-- [ ] Luồng đăng ký/đăng nhập; tìm sản phẩm; giỏ; mua ngay/thanh toán giỏ; tra cứu đơn; hồ sơ; dashboard và quản trị hoạt động qua UI lẫn API.
-- [ ] Có testcase blackbox và whitebox, runner, báo cáo kết quả **chạy mới**; các ca DB mutation chạy trên DB QA đã reset.
-- [ ] Có 2 full collection, 10 collection module và 1 environment Postman import được; request có assertion, token và biến liên ca, không phụ thuộc bí mật ngoài cấu hình đã ghi.
-- [ ] Newman chạy trên bản dựng mới và đối chiếu kết quả với testcase; ghi rõ số pass/fail và các known defect, không sao chép con số lịch sử.
-- [ ] Tất cả script dùng đúng đường dẫn testcase (`reports/` hoặc bản sao root), đường dẫn `psql`, DB name và port hiện hành; không còn placeholder connection string khi bàn giao môi trường chạy.
+Chỉ đánh dấu hoàn thành sau khi **tự chạy** trên bản dựng từ thư mục trống.
 
-Nếu triển khai trong repository khác, chuyển toàn bộ nội dung asset, seed, testcase và generator được dẫn trong [README](README.md); chỉ viết mã theo mô tả cấp cao mà bỏ các nguồn này sẽ thiếu hành vi và dữ liệu. Chỉ đánh dấu hoàn thành khi đã chạy smoke test và kiểm thử trên máy đích, hoặc ghi rõ hạng mục nào chưa thể xác minh cùng nguyên nhân cụ thể.
+- [ ] Đủ cây file ở tài liệu 01; không có đường dẫn tới repository/mã nguồn cũ như một phụ thuộc.
+- [ ] `dotnet restore`, `dotnet build` thành công; `dotnet run` lên `localhost:5084`; `/` và `/swagger` tải được.
+- [ ] DB sạch nạp một lệnh, có 8 bảng, FK/index/check, 7 category, 18 product + detail/images, 2 user BCrypt; sequence đúng.
+- [ ] 26 cặp method/route ở tài liệu 03 hoạt động với JSON camelCase, validation và status chính xác.
+- [ ] Đủ 14 route SPA; hình/JS/CSS không 404; login, search/filter/sort/page, giỏ, checkout, lookup, profile và admin thực hiện được bằng UI.
+- [ ] Kiểm tra transaction checkout và quyền sở hữu giỏ/đơn; không tạo order 0 đồng, không mua vượt stock, không lộ thông tin đơn qua ID.
+- [ ] Có >=70 testcase blackbox và >=90 testcase whitebox, mã ID duy nhất, input/expected/DB assertion; runner chạy DB test cô lập và xuất kết quả thật.
+- [ ] Có 12 collection Postman và environment; full/module collection import được, setup độc lập, assertion đúng và Newman chạy; số TC khớp CSV.
+- [ ] Có coverage Cobertura và báo cáo line/branch với số đo thực tế; các nhánh Q01–Q15 được kiểm.
+- [ ] README root có cài đặt, cấu hình, tạo DB, seed, chạy API/UI, chạy hai bộ test/Postman, tài khoản thử nghiệm, troubleshooting.
+- [ ] Báo cáo cuối ghi commit, máy/phiên bản công cụ, lệnh, số pass/fail và giới hạn còn lại. Không tuyên bố "chạy ngay" nếu chưa chạy smoke test trên máy đích.
